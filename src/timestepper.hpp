@@ -83,34 +83,36 @@ namespace ASC_ode
 
 
   // Exercise 17.4: Crank-Nicolson (trapezoidal rule)
-  //   y_{n+1} = y_n + tau/2 ( f(y_n) + f(y_{n+1}) )
-  // Everything that only depends on the known y_n goes into one constant
-  //   c = y_n + tau/2 f(y_n),
-  // so Newton has to solve   y - c - tau/2 f(y) = 0   for y = y_{n+1}.
-  // This is the same shape as implicit Euler, with tau replaced by tau/2.
+  // y_{n+1} = y_n + tau/2 ( f(y_n) + f(y_{n+1}) )
+  // Newton solves   y - y_n - tau/2 ( f(y_n) + f(y) ) = 0   for y = y_{n+1}.
+  // y_n and f(y_n) are stored in two ConstantFunction "boxes",
+  // and m_tau holds tau/2.
   class CrankNicolson : public TimeStepper
   {
     std::shared_ptr<NonlinearFunction> m_equ;
-    std::shared_ptr<Parameter> m_halftau;
-    std::shared_ptr<ConstantFunction> m_known;   // c = y_n + tau/2 f(y_n)
+    std::shared_ptr<Parameter> m_tau;            // holds tau/2
+    std::shared_ptr<ConstantFunction> m_yold;    // holds y_n
+    std::shared_ptr<ConstantFunction> m_fold;    // holds f(y_n)
+
     Vector<> m_vecf;
   public:
-    CrankNicolson(std::shared_ptr<NonlinearFunction> rhs)
-      : TimeStepper(rhs), m_halftau(std::make_shared<Parameter>(0.0)), m_vecf(rhs->dimF())
+    CrankNicolson(std::shared_ptr<NonlinearFunction> rhs) 
+    : TimeStepper(rhs), m_tau(std::make_shared<Parameter>(0.0)),
+      m_vecf(rhs->dimF()) 
     {
-      m_known = std::make_shared<ConstantFunction>(rhs->dimX());
+      m_yold = std::make_shared<ConstantFunction>(rhs->dimX());
+      m_fold = std::make_shared<ConstantFunction>(rhs->dimF());
       auto ynew = std::make_shared<IdentityFunction>(rhs->dimX());
-      m_equ = ynew - m_known - m_halftau * m_rhs;
+      m_equ = ynew - m_yold - m_tau * (m_fold + m_rhs);
     }
 
     void doStep(double tau, VectorView<double> y) override
     {
-      this->m_rhs->evaluate(y, m_vecf);   // f(y_n)
-      m_vecf *= tau/2;                    // tau/2 f(y_n)
-      m_vecf += y;                        // y_n + tau/2 f(y_n)
-      m_known->set(m_vecf);
-      m_halftau->set(tau/2);
-      NewtonSolver(m_equ, y);             // y_n is the initial guess, overwritten by y_{n+1}
+      m_rhs->evaluate(y, m_vecf);   // f(y_n)
+      m_yold->set(y);               // box: y_n
+      m_fold->set(m_vecf);          // box: f(y_n)
+      m_tau->set(tau/2);            // box: tau/2
+      NewtonSolver(m_equ, y);       // y_n is the initial guess, overwritten by y_{n+1}
     }
   };
 
