@@ -18,3 +18,6 @@ target_link_libraries (demo_autodiff PUBLIC nanoblas)
 add_executable (convergence_study demos/convergence.cpp)
 target_link_libraries (convergence_study PUBLIC nanoblas)
 
+add_executable (test_rc demos/test_rc.cpp)
+target_link_libraries (test_rc PUBLIC nanoblas)
+
