@@ -66,3 +66,11 @@ factor −2/3 changes sign in every step, while Implicit Euler damps them immedi
 Parameter set B is **stiff**: the circuit reacts on the time scale RC = 10⁻⁴ s,
 much faster than the source changes (period 0.02 s), so explicit methods need
 very small steps for stability alone. Parameter set A (RC = 1) is not stiff.
+
+## Automatic convergence test (exercise 5)
+
+`tests/test_convergence.cpp` checks with Catch2 that the observed order
+p = log2( e(τ) / e(τ/2) ) matches the expected order within ±0.1 for
+N = 2^7, ..., 2^12 (order 1 for both Euler methods, order 2 for Improved
+Euler and Crank-Nicolson). Run it with `ctest` or `./tests/test_convergence`
+in the build folder. All 4 test cases (20 assertions) pass.
