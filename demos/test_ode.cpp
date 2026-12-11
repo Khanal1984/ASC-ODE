@@ -47,36 +47,48 @@ int main()
 
     // choose one of the time-stepping methods:
 
-   ExplicitEuler stepper(rhs);
+   //ExplicitEuler stepper(rhs);
   //ImprovedEuler stepper(rhs);
    //ImplicitEuler stepper(rhs);
   // CrankNicolson stepper(rhs);
 
   // 2-stage Gauss-Legendre, tabulated Butcher tableau
-  // ImplicitRungeKutta stepper(rhs, Gauss2a, Gauss2b, Gauss2c);
+   ImplicitRungeKutta stepper(rhs, Gauss2a, Gauss2b, Gauss2c);
 
   // 3-stage Gauss-Legendre, points tabulated, compute a and b
   //auto [Gauss3a,Gauss3b] = computeABfromC (Gauss3c);
   //ImplicitRungeKutta stepper(rhs, Gauss3a, Gauss3b, Gauss3c);
 
-  /*
+  
   // Gauss-Legendre of arbitrary order
-  int stages = 5;
+ /*  int stages = 5;
   Vector<> c(stages), b1(stages);
   GaussLegendre(c, b1);
   auto [a, b] = computeABfromC(c);
-  ImplicitRungeKutta stepper(rhs, a, b, c);
-  */
+  ImplicitRungeKutta stepper(rhs, a, b, c); */
+ 
 
-  /*
+  
   // Radau IIA of arbitrary order
-  int stages = 5;
+  /* int stages = 5;
   Vector<> c(stages), b1(stages);
   GaussRadau(c, b1);
   auto [a, b] = computeABfromC(c);
-  ImplicitRungeKutta stepper(rhs, a, b, c);
-  */
+  ImplicitRungeKutta stepper(rhs, a, b, c); */
+  
 
+  const auto [a_guass2, b_gauss2] = computeABfromC(Gauss2c);
+  const auto [a_guass3, b_gauss3] = computeABfromC(Gauss3c);
+  Vector<> c_radau2(2);
+  Vector<> c_radau3(3);
+  const auto [a_radau2, b_randau2] = computeABfromC(c_radau2);
+  const auto [a_radau3, b_randau3] = computeABfromC(c_radau3);
+
+  std::cout << a_guass3 << '\n' << b_gauss3 << std::endl << std::endl;
+  std::cout << a_radau2 << '\n' << b_randau2 << std::endl << std::endl;
+  std::cout << a_radau3 << '\n' << b_randau3 << std::endl << std::endl;
+
+  //computeABfromC();
 
   std::ofstream outfile ("output_test_ode.txt");
   std::cout << 0.0 << "  " << y(0) << " " << y(1) << std::endl;
