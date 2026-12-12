@@ -141,6 +141,29 @@ namespace ASC_ode
     return result;
   }
 
+  //Add derivative * scalar
+  template <size_t N, typename T = double>
+  AutoDiff<N, T> operator* (const AutoDiff<N, T>& a, const T& b)
+  {
+    AutoDiff<N, T> result(a.value() * b);
+    for (size_t i = 0; i < N; i++)
+      result.deriv()[i] = a.deriv()[i] * b;
+    return result;
+  }
+
+  //Add scalar * derivative
+  template <size_t N, typename T = double>
+  AutoDiff<N, T> operator* ( const T& a, const AutoDiff<N, T>& b)
+  {
+    AutoDiff<N, T> result(a * b.value());
+    for (size_t i = 0; i < N; i++)
+      result.deriv()[i] = a * b.deriv()[i];
+    return result;
+  }
+
+
+
+
   // sin and cos of doubles must still be found next to the AutoDiff versions
   using std::sin;
   using std::cos;

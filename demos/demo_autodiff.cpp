@@ -2,6 +2,7 @@
 #include <autodiff.hpp>
 #include <fstream>
 #include <vector>
+#include <nonlinfunc.hpp>
 
 using namespace ASC_ode;
 
@@ -12,7 +13,45 @@ T func1 (T x, T y)
   return x * sin(y);
 }
 
+class PendulumAD : public NonlinearFunction
+{
+private:
+  double m_length;
+  double m_gravity;
 
+public:
+  PendulumAD(double length, double gravity=9.81) : m_length(length), m_gravity(gravity) {}
+
+  size_t dimX() const override { return 2; }
+  size_t dimF() const override { return 2; }
+  
+  void evaluate (VectorView<double> x, VectorView<double> f) const override
+  {
+    T_evaluate<double>(x, f);
+  }
+
+  void evaluateDeriv (VectorView<double> x, MatrixView<double> df) const override
+  {
+    Vector<AutoDiff<2>> x_ad(2);
+    Vector<AutoDiff<2>> f_ad(2);
+
+    x_ad(0) = Variable<0>(x(0));
+    x_ad(1) = Variable<1>(x(1));
+    T_evaluate<AutoDiff<2>>(x_ad, f_ad);
+
+    for (size_t i = 0; i < 2; i++)
+      for (size_t j = 0; j < 2; j++)
+         df(i,j) = f_ad(i).deriv()[j];
+  }
+
+  template <typename T>
+  void T_evaluate (VectorView<T> x, VectorView<T> f) const
+
+  {
+    f(0) = x(1);
+    f(1) = -m_gravity/m_length*sin(x(0));
+  }
+};
 
 int main()
 {
@@ -48,7 +87,7 @@ int main()
   //Legendre polynomials implementation
   std::vector<AutoDiff<1>> P;
 
-  std::ofstream file("legendre.txt");
+  std::ofstream file("legendre_polynomials/legendre.txt");
 
   file << "x";
   for (int k = 0; k <= 5; ++k)
@@ -75,6 +114,35 @@ int main()
   }
 
   file.close();
+
+  //Test of Autodiff class with the Pendulum class
+  std::cout << "\n Pendulum test\n";
+
+  // Assume this initial values of the pendulum
+  double alpha = 0.5;
+  double v = 1.0;
+
+
+  // Create the pendulum
+  PendulumAD pendulum(1.0, 9.81);
+
+  // Set the state vector: x = (alpha, v)
+  Vector<double> x1(2);
+  x1(0) = alpha;
+  x1(1) = v;
+
+  // Storage for the ODE evaluation and Jacobian
+  Vector<double> f(2);
+  Matrix<double> J(2, 2);
+
+  // Evaluate the ODE
+  pendulum.evaluate(x1, f);
+
+  // Calculate derivatives using AutoDiff
+  pendulum.evaluateDeriv(x1, J);
+
+  std::cout << "ODE evaluation f(x):\n" << f << "\n";
+  std::cout << "Jacobian J(x):\n" << J << "\n";
 
 
 
