@@ -10,6 +10,7 @@
 
 #include <nonlinfunc.hpp>
 #include <timestepper.hpp>
+#include <implicitRK.hpp>
 
 using namespace ASC_ode;
 
@@ -44,7 +45,7 @@ public:
 
 // runs one method with N steps up to T = 2 pi,
 // returns the distance to the exact solution y(T) = (1, 0)
-double computeError(std::string method, int N)
+double computeError(std::string method, int N, int stages = 1)
 {
   auto rhs = std::make_shared<MassSpring>(1.0, 1.0);
 
@@ -54,6 +55,25 @@ double computeError(std::string method, int N)
   if (method == "ImprovedEuler") stepper = std::make_shared<ImprovedEuler>(rhs);
   if (method == "ImplicitEuler") stepper = std::make_shared<ImplicitEuler>(rhs);
   if (method == "CrankNicolson") stepper = std::make_shared<CrankNicolson>(rhs);
+
+  if (method == "GaussLegendre")
+    {
+        Vector<> c(stages), b1(stages);
+        GaussLegendre(c, b1);
+        auto [a, b] = computeABfromC(c);
+
+        stepper = std::make_shared<ImplicitRungeKutta>(rhs, a, b, c);
+    }
+
+    if (method == "RadauIIA")
+    {
+        Vector<> c(stages), b1(stages);
+        GaussRadau(c, b1);
+        auto [a, b] = computeABfromC(c);
+
+        stepper = std::make_shared<ImplicitRungeKutta>(rhs, a, b, c);
+    }
+  
 
   double T = 2*std::numbers::pi;
   double tau = T / N;
@@ -68,21 +88,38 @@ double computeError(std::string method, int N)
 
 int main()
 {
-  std::string methods[] = { "ExplicitEuler", "ImprovedEuler", "ImplicitEuler", "CrankNicolson" };
+  std::string methods[] = { "ExplicitEuler", "ImprovedEuler", "ImplicitEuler", "CrankNicolson", "GaussLegendre", "RadauIIA" };
+  
+  int stages[] = {1, 2, 3};
 
   for (std::string method : methods)
   {
-    std::ofstream outfile ("convergence_" + method + ".txt");
-    std::cout << "--- " << method << std::endl;
-
-    for (int p = 4; p <= 12; p++)
+    for (int s : stages)
     {
-      int N = 1 << p;                          // 2^p : 16, 32, ..., 4096
-      double tau = 2*std::numbers::pi / N;
-      double error = computeError(method, N);
+      if (method != "GaussLegendre" && method != "RadauIIA" && s > 1)
+          continue;
 
-      std::cout << N << "  " << tau << "  " << error << std::endl;
-      outfile   << N << "  " << tau << "  " << error << std::endl;
+      std::string filename = "results_Timestepper/convergence/convergence_" + method;
+
+      if (method == "GaussLegendre" || method == "RadauIIA")
+          filename += "_s" + std::to_string(s);
+
+      filename += ".txt";
+
+      std::ofstream outfile(filename);
+
+      std::cout << "--- " << method << " s = " << s << std::endl;
+    
+
+      for (int p = 4; p <= 12; p++)
+      {
+        int N = 1 << p;                          // 2^p : 16, 32, ..., 4096
+        double tau = 2*std::numbers::pi / N;
+        double error = computeError(method, N, s);
+
+        std::cout << N << "  " << tau << "  " << error << std::endl;
+        outfile   << N << "  " << tau << "  " << error << std::endl;
+      }
     }
   }
 }
