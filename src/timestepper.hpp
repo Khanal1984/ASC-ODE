@@ -5,7 +5,14 @@
 #include <exception>
 
 #include "Newton.hpp"
-
+#include "nonlinfunc.hpp"
+#include <cmath>
+#include <initializer_list>
+#include <memory>
+#include <numeric>
+#include <tuple>
+#include <type_traits>
+#include <utility>
 
 namespace ASC_ode
 {
@@ -116,8 +123,72 @@ namespace ASC_ode
     }
   };
 
+  
+  class EmbeddedTimeStepper : public TimeStepper
+  {
+  public:
+    EmbeddedTimeStepper(std::shared_ptr<NonlinearFunction> rhs): TimeStepper(rhs) {}
+    using TimeStepper::TimeStepper;
+    // advances y by tau, returns the estimated local error
+    virtual double doStepWithError (double tau, VectorView<double> y) = 0;
+    // order p of the method used for the error estimate
+    virtual int order() const = 0;
+
+    void doStep(double tau, VectorView<double> y) override {
+      doStepWithError(tau, y);
+    }
+  };
+
+  template<class T>
+  concept TimeStepperSubclass = std::is_base_of<TimeStepper, T>::value;
+
+  template<TimeStepperSubclass Method1, TimeStepperSubclass Method2>
+  class GeneralEmbeddedTimeStepper: public EmbeddedTimeStepper
+  {
+    public:
+    // method1 must have order p and method 2 must be more accurate
+    template<typename... Method1Args, typename... Method2Args>
+    GeneralEmbeddedTimeStepper(std::shared_ptr<NonlinearFunction> rhs, std::tuple<Method1Args...> method1Args={}, std::tuple<Method2Args...> method2Args={}):
+     EmbeddedTimeStepper(rhs),
+      method1(std::make_from_tuple<Method1>(std::move(std::tuple_cat(std::forward_as_tuple(rhs), std::forward<std::tuple<Method1Args...>>(method1Args))))),
+      method2(std::make_from_tuple<Method2>(std::move(std::tuple_cat(std::forward_as_tuple(rhs), std::forward<std::tuple<Method2Args...>>(method2Args))))) {
+    }
+
+    double doStepWithError (double tau, VectorView<double> y_2) override
+    {
+      Vector<> y_1 = y_2;
+      method1.doStep(tau, y_1);
+      method2.doStep(tau, y_2);
+      return differenceNorm(y_1, y_2);
+    }
+
+    int order() const override {
+      //return static_cast<int>(log2(computeError(1.) / computeError(1./2.)));
+      return 0.0;
+    }
+
+    private:
+
+    double differenceNorm(VectorView<double> v1, VectorView<double> v2)
+    {
+      double squareSum = 0;
+      for (size_t i = 0; i < v1.size(); i++)
+      {
+        double currentDifference = v1[i] - v2[i];
+        squareSum += currentDifference * currentDifference;
+      }
+      return std::sqrt(squareSum);
+    }
+
+    Method1 method1;
+    Method2 method2;
+  };
 
 
+  void SolveODE_Adaptive (EmbeddedTimeStepper & stepper,
+                        double tend, double tau, double tol,
+                        VectorView<double> y,
+                        std::function<void(double,VectorView<double>)> callback = nullptr);
 }
 
 
