@@ -22,6 +22,10 @@ target_link_libraries (convergence_study PUBLIC nanoblas)
 add_executable (test_rc demos/test_rc.cpp)
 target_link_libraries (test_rc PUBLIC nanoblas)
 
+add_executable(stepsizecontrol_demo demos/demo_stepsizecontrol.cpp)
+target_link_libraries (stepsizecontrol_demo PUBLIC nanoblas)
+
+
 enable_testing()
 add_subdirectory (tests)
 

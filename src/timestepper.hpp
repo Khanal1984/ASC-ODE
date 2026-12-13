@@ -1,6 +1,7 @@
 #ifndef TIMERSTEPPER_HPP
 #define TIMERSTEPPER_HPP
 
+#include <algorithm>
 #include <functional>
 #include <exception>
 
@@ -10,6 +11,7 @@
 #include <initializer_list>
 #include <memory>
 #include <numeric>
+#include <stdexcept>
 #include <tuple>
 #include <type_traits>
 #include <utility>
@@ -185,10 +187,41 @@ namespace ASC_ode
   };
 
 
-  void SolveODE_Adaptive (EmbeddedTimeStepper & stepper,
-                        double tend, double tau, double tol,
-                        VectorView<double> y,
-                        std::function<void(double,VectorView<double>)> callback = nullptr);
+inline void SolveODE_Adaptive (EmbeddedTimeStepper & stepper,
+    double tEnd, double tau, double tol,
+    VectorView<double> y, double t0 = 0,
+    std::function<void(double,VectorView<double>)> callback = nullptr){
+
+    double errorEstimate = 0;
+    double t = t0;
+    while (t < tEnd){
+      tau = std::min(tau, tEnd-t);
+      Vector<double> yNew = y;
+
+      try {
+        errorEstimate = stepper.doStepWithError(tau, yNew);
+      } catch(const std::domain_error& newton_error)
+      {
+        tau *= .5;
+        continue;
+      }
+
+      if (errorEstimate < tau * tol)
+      {
+        t = t + tau;
+        y = yNew;  // accept step, continue with the more accurate solution
+        tau *= 1.5;  // increase step size
+      }
+      else
+      {
+        tau *= .5;  // decrease step size
+      }
+    }
+    if (callback)
+    {
+      callback(errorEstimate, y);
+    }
+  }
 }
 
 
