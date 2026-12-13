@@ -5,41 +5,47 @@
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_floating_point.hpp>
 
+#include "implicitRK.hpp"
 #include <memory>
 #include <timestepper.hpp>
-#include "implicitRK.hpp"
 
 using namespace ASC_ode;
 using Catch::Matchers::WithinAbs;
 
-double computeError(double tau) {
+
+TEST_CASE("GeneralEmbeddedTimeStepper Correct Result", "[GeneralEmbeddedTimeStepper]") {
+
   auto rhs = std::make_shared<MassSpring>(1.0, 1.0);
-  Vector<> c(5), b1(5);
-  GaussRadau(c, b1);
-  auto [a, b] = computeABfromC(c);
-  auto crankNicolson = std::make_shared<CrankNicolson>(rhs);
-  std::tuple<> cnArgs = {};
-  std::tuple<Matrix<>, Vector<>, Vector<>> irkArgs = {a, b, c};
-  GeneralEmbeddedTimeStepper<CrankNicolson, ImplicitRungeKutta> ets(rhs, {}, irkArgs);
-  ImplicitRungeKutta randau(rhs, a, b, c);
+
+  Vector<> c_radau(5), b1(5);
+  GaussRadau(c_radau, b1);
+  auto [a_radau, b_radau] = computeABfromC(c_radau);
+  std::tuple<Matrix<>, Vector<>, Vector<>> args_radau = {a_radau, b_radau,
+                                                         c_radau};
+
+  Vector<> c_legendre(5), b1_legendre(5);
+  GaussLegendre(c_legendre, b1_legendre);
+  auto [a_legendre, b_legendre] = computeABfromC(c_legendre);
+  std::tuple args_legendre = {a_legendre, b_legendre, c_legendre};
+
+  GeneralEmbeddedTimeStepper<ImplicitRungeKutta, ImplicitRungeKutta> ets(
+      rhs, args_radau, args_legendre);
+
+  ImplicitRungeKutta radau(rhs, a_radau, b_radau, c_radau);
+
+  double tau = .001;
   double T = 2 * std::numbers::pi;
   size_t N = T / tau;
   Vector<> y_embedded = {1, 0};
-  Vector<> y_cn = {1, 0};
+  Vector<> y_radau = {1, 0};
 
-  for (size_t i = 0; i < N; i++) {
+  for (size_t i = 0; i < N; i++)
+  {
+    radau.doStep(tau, y_radau);
     ets.doStep(tau, y_embedded);
-    randau.doStep(tau, y_cn);
   }
 
-  return ets.doStepWithError(tau, y_embedded);
-}
-
-int main() {
-  double error1 = computeError(.02);
-  double error2 = computeError(.01);
-  int order = std::round(log2(error1 / error2));
-  std::cout << "order: " << order << std::endl;
-
-  // std::cout << "order: " << ets.order();
+  std::cout << "radau " << y_radau[0] << " embedded " << y_embedded[0] << std::endl;
+  CHECK_THAT( y_radau[0],Catch::Matchers::WithinRel(y_embedded[0]));
+  CHECK_THAT( y_radau[0],Catch::Matchers::WithinRel(y_embedded[0]));
 }
