@@ -94,12 +94,13 @@ int main()
   const auto [a_guass3, b_gauss3] = computeABfromC(Gauss3c);
   Vector<> c_radau2(2);
   Vector<> c_radau3(3);
-  const auto [a_radau2, b_randau2] = computeABfromC(c_radau2);
-  const auto [a_radau3, b_randau3] = computeABfromC(c_radau3);
+  const auto [a_radau2, b_radau2] = computeABfromC(c_radau2);
+  const auto [a_radau3, b_radau3] = computeABfromC(c_radau3);
 
+  std::cout << a_guass2 << '\n' << b_gauss2 << std::endl << std::endl;
   std::cout << a_guass3 << '\n' << b_gauss3 << std::endl << std::endl;
-  std::cout << a_radau2 << '\n' << b_randau2 << std::endl << std::endl;
-  std::cout << a_radau3 << '\n' << b_randau3 << std::endl << std::endl;
+  std::cout << a_radau2 << '\n' << b_radau2 << std::endl << std::endl;
+  std::cout << a_radau3 << '\n' << b_radau3 << std::endl << std::endl;
 */
   //computeABfromC();
 

@@ -1,8 +1,13 @@
+#include "Newton.hpp"
 #include <iostream>
 #include <autodiff.hpp>
 #include <fstream>
 #include <vector>
 #include <nonlinfunc.hpp>
+#include <cmath>
+#include <memory>
+#include "implicitRK.hpp"
+#include <numbers>
 
 using namespace ASC_ode;
 
@@ -12,6 +17,41 @@ T func1 (T x, T y)
 {
   return x * sin(y);
 }
+
+//Add Legendre class to convert it to NonLinearFunction so it can be used in the NewtonSolver
+class LegendreFunction : public NonlinearFunction
+{
+private:
+    int m_s;
+
+public:
+    LegendreFunction(int s) : m_s(s) {}
+
+    // One unknown and one equation
+    size_t dimX() const override { return 1; }
+    size_t dimF() const override { return 1; }
+
+    // Evaluate the Legendre polynomial P_s(x)
+    void evaluate(VectorView<double> x, VectorView<double> f) const override
+    {
+      std::vector<double> P;
+      LegendrePolynomials(m_s, x(0), P);
+
+      f(0) = P[m_s];
+    }
+
+    // Evaluate the derivative P_s'(x) using AutoDiff
+    void evaluateDeriv(VectorView<double> x, MatrixView<double> df) const override
+    {
+      std::vector<AutoDiff<1>> P;
+      AutoDiff<1> x_ad{Variable<0, double>(x(0))};
+
+      LegendrePolynomials(m_s, x_ad, P);
+
+      df(0, 0) = P[m_s].deriv()[0];
+    }
+};
+
 
 class PendulumAD : public NonlinearFunction
 {
@@ -114,6 +154,60 @@ int main()
   }
 
   file.close();
+
+  //Add Gauss point calculation for the Legendre polynomials  
+  //Define pi for the initial guess
+  const double pi = std::numbers::pi;
+
+  for (int s = 1; s <= 5; s++)
+  {
+    std::cout << "\nGauss points for s = " << s << "\n";
+    auto func = std::make_shared<LegendreFunction>(s);
+
+    //Add reference points Gauss Legendre
+    Vector<> x_gauss(s), w_gauss(s);
+    GaussLegendre(x_gauss, w_gauss);
+
+    //Add Newton storing vector for calculated points
+    Vector<> x_newton_points(s);
+
+    for (int j = 0; j < s; j++)
+    {
+      // Initial guess from the exercise
+      double x0 = std::cos(pi * (j + 0.75) / (s + 0.5));
+
+      // Create a vector with the initial guess
+      Vector<double> x_newton(1);
+      x_newton(0) = x0;
+
+      NewtonSolver(func, x_newton);
+
+      //Transform the interval range Legendre [-1,1] -> Gauss points [0,1]
+      double c = (x_newton(0) + 1.0) / 2.0;
+
+      x_newton_points(j) = c;
+      
+    }
+
+    // Reverse the order of Newton points
+    for (int i = 0; i < s / 2; i++)
+    {
+      std::swap(x_newton_points(i), x_newton_points(s - 1 - i));
+    }
+
+
+    std::cout << "NewtonSolver  |  GaussLegendre  |  Error\n";
+
+    for (int i = 0; i < s; i++)
+    {
+      double error = std::abs(x_newton_points(i) - x_gauss(i));
+
+      std::cout << x_newton_points(i) << "  |  "<< x_gauss(i) << "  |  "<< error << "\n";
+    }
+
+  }
+
+  
 
   //Test of Autodiff class with the Pendulum class
   std::cout << "\n Pendulum test\n";
