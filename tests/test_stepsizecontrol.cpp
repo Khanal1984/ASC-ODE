@@ -7,6 +7,7 @@
 #include <catch2/matchers/catch_matchers_floating_point.hpp>
 
 #include "implicitRK.hpp"
+#include "embeddedtimestepper.hpp"
 #include <cmath>
 #include <memory>
 #include <timestepper.hpp>

@@ -1,5 +1,6 @@
 #include "implicitRK.hpp"
 #include "mass_spring.hpp"
+#include "embeddedtimestepper.hpp"
 #include <cstddef>
 #include <timestepper.hpp>
 
