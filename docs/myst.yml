@@ -4,10 +4,13 @@ project:
   title: ASC-ODE
   description: A C++ library for solving ordinary differential equations
   authors:
-    - name: Your Name            # put your names here
-  github: https://github.com/TUWien-ASC/ASC-ODE   # change to your fork
+    - name: Alexandra Blaschek (12020668)  
+    - name: Daniel Fichter (12127174)   
+    - name: Prajjwal Khanal (12402576)    
+  github: https://github.com/Khanal1984/ASC-ODE   
   toc:
     - file: intro.md
+    - file: readme.md
     # add more pages of your user manual here, e.g.
     # - file: timesteppers.md
 
