@@ -8,7 +8,7 @@ We implemented four methods in `src/timestepper.hpp`:
 - **Crank-Nicolson:** y_{n+1} = y_n + τ/2 (f(y_n) + f(y_{n+1}))
 
 ## Comparison (T = 4π, N = 100)
-![Phase plot of all four methods](comparison_Timestepper/Compare_all_four_phase.png)
+![Phase plot of all four methods](../results_Timestepper/comparison_Timestepper/Compare_all_four_phase.png)
 
 *Figure 1: Comparison of all four methods, T = 4π, N = 100 (τ ≈ 0.126).*
 
@@ -27,7 +27,7 @@ Implicit Euler uses the slope at the end and damps the motion. Crank-Nicolson
 averages both slopes, so the two effects cancel.
 
 ## Order of convergence
-![Convergence plot](convergence/convergence.png)
+![Convergence plot](../results_Timestepper/convergence/convergence.png)
 
 *Figure 2: Error at T = 2π against step size τ, N = 2⁴ … 2¹².*
 
@@ -40,11 +40,11 @@ U_C(0) = 0 is brought into autonomous form by adding the time as a second
 unknown: y = (U_C, t), y0' = (cos(100π y1) − y0)/(RC), y1' = 1.
 Program: `demos/test_rc.cpp`, plot script: `demos/plot_rc.py`, T = 0.1.
 
-![RC set A, N = 100](RCcircuit/rc_A_N100.png)
+![RC set A, N = 100](../results_Timestepper/RCcircuit/rc_A_N100.png)
 
 *Figure 3: Parameter set A (R = C = 1), N = 100.*
 
-![RC set B, N = 100](RCcircuit/rc_B_N100.png)
+![RC set B, N = 100](../results_Timestepper/RCcircuit/rc_B_N100.png)
 
 *Figure 4: Parameter set B (R = 100, C = 10⁻⁶), N = 100. Explicit Euler is unstable.*
 

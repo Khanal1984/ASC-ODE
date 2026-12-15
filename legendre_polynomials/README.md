@@ -15,12 +15,12 @@ Automatic Differentiation provides a useful tool in deriving differentiable func
 
 ## Using AutoDiff for Legendre plot evaluation
 The next step uses the AutoDiff class and evaluates the Legendre polynomials up to order 5 and their derivatives. 
-![Legendre polynomials up to n = 5](legendre_polynomials.png)
+![Legendre polynomials up to n = 5](../legendre_polynomials/legendre_polynomials.png)
 *Figure 1: Comparison of Legendre polynomials up to order n = 5 in the interval -1 < x < 1>.*
 
 Since Legendre polynomials are defined recursively, one can see that the order increases by one for each new polynom, starting at a constant function and going up to a polynom of fifth order.
 
-![Legendre polynomial derivatives up to n = 5](legendre_polynomial_derivatives.png)
+![Legendre polynomial derivatives up to n = 5](../legendre_polynomials/legendre_polynomial_derivatives.png)
 *Figure 2: Comparison of Legendre polynomial derivatives up to order n = 5 in the interval -1 < x < 1>.*
 
 Similarly, the derivatives increase by one for each Legendre polynomial, starting at a constant function at y = 0 and going up to a fourth order polynom.

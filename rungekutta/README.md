@@ -8,11 +8,11 @@ The mass spring system is the test object. In the file 'test_ode.cpp' one can ge
 
 Since all methods are implicit, they should all converge to the analytical solution. This is proven by the following plot:
 
-![Runge Kutta Methods plot](rungekutta_massspring.png)
+![Runge Kutta Methods plot](../rungekutta/rungekutta_massspring.png)
 
 Since all of the methods are really good at modelling the analytical solution, a small sector is shown more in depth: 
 
-![Runge Kutta Methods plot](rungekutta_sector.png)
+![Runge Kutta Methods plot](../rungekutta/rungekutta_sector.png)
 
 Only the method Radau IIA is sligthly to the left of the rest of the methods. This one has the lowest expected order (3). In general, GaussLegendre has an expected order of 2s and Radau IIA of order 2s-1, with s being the stages. 
 
@@ -222,7 +222,7 @@ The order of convergence is given by:
 
 where \(s\) denotes the number of stages.
 
-![Order of convergence plot](convergence_Gauss_Radau.png)
+![Order of convergence plot](../rungekutta/convergence_Gauss_Radau.png)
 
 In the plot, the slopes are the theoretical order of convergence. Radau IIA s=1 and s=2 as well as Gauss-Legendre s=1 match the theoretical slopes very well. As the order of convergence increases, the methods approach the machine limit, which results in lower convergence orders than theoretically at small timesteps. This is especially noticable at Gauss-Legendre s=3 and Radau IIA s=3. 
 
@@ -306,7 +306,7 @@ For stages 1 and 2, there is no difference between the obtained Gauss points fro
 
 The explicit Runge Kutta method is tested with the mass spring system again. Here, the solutions of the explicit Runge Kutta butcher tableau with a strictly lower triangular matrix for the a coefficient and stages = 2 and stages = 4 both agree with the analytical solution, as shown in the plot below. In contrast to the explicit Euler method, the solution does not experience unphysical growth over time and stays stable. However, sufficiently large timesteps can still lead to inaccurate or unstable results.
 
-![Order of convergence plot](explicitRK.png)
+![Order of convergence plot](../rungekutta/explicitRK.png)
 
 ## References
 Fronk, C., and Petzold, L. (2024). Training stiff neural ordinary differential equations with implicit single-step methods. Chaos, 34(12), 123147. https://doi.org/10.1063/5.0243382
