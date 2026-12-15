@@ -84,8 +84,16 @@ namespace ASC_ode {
     }
   };
 
+inline const Vector<> RK2c = {0.0, 0.5};
+inline const Vector<> RK2b = {0.0, 1.0};
+inline const Matrix<> RK2a = {{0.0, 0.0},{0.5, 0.0}};
 
-
+inline const Vector<> RK4c = {0.0, 0.5, 0.5,1.0};
+inline const Vector<> RK4b = {1.0/6.0,1.0/3.0,1.0/3.0, 1.0/6.0};
+inline const Matrix<> RK4a = {{0.0, 0.0, 0.0,0.0},
+                {0.5, 0.0, 0.0,0.0},
+                {0.0, 0.5, 0.0,0.0},
+                {0.0, 0.0, 1.0,0.0}};
 
 
 // Butcher tableau of the 2-stage Gauss-Legendre method

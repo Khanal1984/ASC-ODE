@@ -87,7 +87,17 @@ TEST_CASE("GeneralEmbeddedTimeStepper Correct Result", "[GeneralEmbeddedTimeStep
 TEST_CASE("GeneralEmbeddedTimeStepper order", "[GeneralEmbeddedTimeStepper]")
 {
   auto rhs = std::make_shared<IdentityFunction>(2);
-  GeneralEmbeddedTimeStepper<ExplicitEuler, CrankNicolson> ets(rhs, std::tuple{}, std::tuple{});
-  REQUIRE(ets.order() == 1);
-  GeneralEmbeddedTimeStepper<ExplicitR, TimeStepperSubclass Method2>
+  GeneralEmbeddedTimeStepper<ExplicitEuler, CrankNicolson> ets1(rhs, std::tuple{}, std::tuple{});
+  REQUIRE(ets1.order() == 1);
+
+  const std::tuple args_rk2{RK2a, RK2b, RK2c};
+  const std::tuple args_rk4{RK4a, RK4b, RK4c};
+  GeneralEmbeddedTimeStepper<ExplicitRungeKutta, ExplicitRungeKutta> ets2(rhs, args_rk2, args_rk4);
+  REQUIRE(ets2.order() == 2);
+
+  auto [Gauss3a,Gauss3b] = computeABfromC (Gauss3c);
+  std::tuple args_gausslegendre3 = {Gauss3a, Gauss3b, Gauss3c};
+
+  GeneralEmbeddedTimeStepper<ExplicitRungeKutta, ImplicitRungeKutta> ets3(rhs, args_rk4, args_gausslegendre3);
+  REQUIRE(ets3.order() == 4);
 }
