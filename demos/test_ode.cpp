@@ -53,7 +53,7 @@ int main()
   // CrankNicolson stepper(rhs);
 
   // 2-stage Gauss-Legendre, tabulated Butcher tableau
-   //ImplicitRungeKutta stepper(rhs, Gauss2a, Gauss2b, Gauss2c);
+  ImplicitRungeKutta stepper(rhs, Gauss2a, Gauss2b, Gauss2c);
   
   // 3-stage Gauss-Legendre, points tabulated, compute a and b
   //auto [Gauss3a,Gauss3b] = computeABfromC (Gauss3c);
@@ -65,14 +65,15 @@ int main()
   //Matrix<> a = {{0.0, 0.0},{0.5, 0.0}};
 
   // Test Explicit Runge Kutta with RK4
-  Vector<> c = {0.0, 0.5, 0.5,1.0};
-  Vector<> b = {1.0/6.0,1.0/3.0,1.0/3.0, 1.0/6.0};
+  //Vector<> c = {0.0, 0.5, 0.5,1.0};
+  //Vector<> b = {1.0/6.0,1.0/3.0,1.0/3.0, 1.0/6.0};
+  /*
   Matrix<> a = {{0.0, 0.0, 0.0,0.0},
                 {0.5, 0.0, 0.0,0.0},
                 {0.0, 0.5, 0.0,0.0},
                 {0.0, 0.0, 1.0,0.0}};
-
-  ExplicitRungeKutta stepper(rhs,a,b ,c );
+*/
+  //ExplicitRungeKutta stepper(rhs,a,b ,c );
   // Gauss-Legendre of arbitrary order
  /*  int stages = 5;
   Vector<> c(stages), b1(stages);
@@ -83,25 +84,33 @@ int main()
 
   
   // Radau IIA of arbitrary order
-  /* int stages = 5;
+  /*
+  int stages = 5;
   Vector<> c(stages), b1(stages);
   GaussRadau(c, b1);
   auto [a, b] = computeABfromC(c);
-  ImplicitRungeKutta stepper(rhs, a, b, c); */
-  
-/*
+  ImplicitRungeKutta stepper(rhs, a, b, c); 
+  */
+
   const auto [a_guass2, b_gauss2] = computeABfromC(Gauss2c);
   const auto [a_guass3, b_gauss3] = computeABfromC(Gauss3c);
-  Vector<> c_radau2(2);
-  Vector<> c_radau3(3);
-  const auto [a_radau2, b_radau2] = computeABfromC(c_radau2);
-  const auto [a_radau3, b_radau3] = computeABfromC(c_radau3);
+  
 
   std::cout << a_guass2 << '\n' << b_gauss2 << std::endl << std::endl;
   std::cout << a_guass3 << '\n' << b_gauss3 << std::endl << std::endl;
-  std::cout << a_radau2 << '\n' << b_radau2 << std::endl << std::endl;
-  std::cout << a_radau3 << '\n' << b_radau3 << std::endl << std::endl;
-*/
+
+  //Vector<> c_radau2(2), b_radau2(2);
+  //GaussRadau(c_radau2, b_radau2);
+  //Vector<> c_radau3(3), b_radau3(3);
+  //GaussRadau(c_radau3, b_radau3);
+  //const auto [a_radau2, b_radau_2] = computeABfromC(c_radau2);
+  //const auto [a_radau3, b_radau_3] = computeABfromC(c_radau3);
+  //std::cout << a_radau2 << '\n' << b_radau_2 << std::endl << std::endl;
+  //std::cout << a_radau3 << '\n' << b_radau_3 << std::endl << std::endl;
+
+  
+  
+
   //computeABfromC();
 
   std::ofstream outfile ("output_test_ode.txt");

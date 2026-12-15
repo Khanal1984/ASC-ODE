@@ -51,7 +51,7 @@ for m in methods:
         plt.loglog(tau, err, marker=mk, label=f'{m} s={s} (order {order:.2f})')
 
 # reference lines with slope 1 and 2, to compare by eye
-tau = np.loadtxt('../results_Timestepper/convergence/convergence_ExplicitEuler.txt')[:,1]
+tau = np.loadtxt('../results_Timestepper/rungekutta/convergence_ExplicitEuler.txt')[:,1]
 plt.loglog(tau, 2*tau,       'k--', linewidth=0.6, alpha=0.6, label='slope 1')
 plt.loglog(tau, 0.5*tau**2,  'k:',  linewidth=0.6, alpha=0.6, label='slope 2')
 plt.loglog(tau, 0.1*tau**3,  'r--', linewidth=0.6, alpha=0.6, label='slope 3')
@@ -66,8 +66,8 @@ plt.legend(loc='upper left',bbox_to_anchor=(1.02, 1), fontsize=11,frameon=True)
 
 
 plt.grid(True, which='both', linewidth=0.3)
-#plt.savefig('../results_Timestepper/convergence/convergence_Gauss_Radau.png')
-plt.savefig('../results_Timestepper/convergence/convergence_Gauss_Radau.png',bbox_inches='tight',dpi=300)
+
+plt.savefig('../results_Timestepper/rungekutta/convergence_Gauss_Radau.png',bbox_inches='tight',dpi=300)
 print('saved convergence_Gauss_Radau.png')
 
 
