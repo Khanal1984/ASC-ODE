@@ -10,7 +10,9 @@ project:
   github: https://github.com/Khanal1984/ASC-ODE   
   toc:
     - file: intro.md
-    - file: readme.md
+    - file: timestepper.md
+    - file: autodiff.md
+    - file: rungekutta.md
     # add more pages of your user manual here, e.g.
     # - file: timesteppers.md
 
