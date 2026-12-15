@@ -12,7 +12,7 @@ int main() {
   std::tuple args_legendre = {Gauss2a, Gauss2b, Gauss2c};
 
   GeneralEmbeddedTimeStepper<ExplicitEuler, ImplicitRungeKutta> ets(
-      rhs, {}, args_legendre);
+      rhs, std::tuple{}, args_legendre);
 
   double tau = .001;
   double T = 10 * std::numbers::pi;

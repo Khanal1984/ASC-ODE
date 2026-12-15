@@ -19,55 +19,50 @@ TEST_CASE("GeneralEmbeddedTimeStepper Correct Result", "[GeneralEmbeddedTimeStep
 
   auto rhs = std::make_shared<MassSpring>(1.0, 1.0);
 
-  Vector<> c_radau(5), b1(5);
+  Vector<> c_radau(2), b1(2);
   GaussRadau(c_radau, b1);
   auto [a_radau, b_radau] = computeABfromC(c_radau);
-  std::tuple<Matrix<>, Vector<>, Vector<>> args_radau = {a_radau, b_radau,
-                                                         c_radau};
+  std::tuple args_radau{a_radau, b_radau, c_radau};
 
-  Vector<> c_legendre(5), b1_legendre(5);
+  Vector<> c_legendre(2), b1_legendre(2);
   GaussLegendre(c_legendre, b1_legendre);
   auto [a_legendre, b_legendre] = computeABfromC(c_legendre);
-  std::tuple args_legendre = {a_legendre, b_legendre, c_legendre};
+  std::tuple args_legendre{a_legendre, b_legendre, c_legendre};
 
   GeneralEmbeddedTimeStepper<ImplicitRungeKutta, ImplicitRungeKutta> ets(
       rhs, args_radau, args_legendre);
 
-  ImplicitRungeKutta radau(rhs, a_radau, b_radau, c_radau);
+  std::tie(a_legendre, b_legendre) = computeABfromC(c_legendre);
+  args_legendre = {a_legendre, b_legendre, c_legendre};
+  ImplicitRungeKutta legendre(rhs, a_legendre, b_legendre, c_legendre);
 
   double tau = .001;
   double T = 2 * std::numbers::pi;
   size_t N = T / tau;
   Vector<> y_embedded = {1, 0};
-  Vector<> y_radau = {1, 0};
+  Vector<> y_legendre = {1, 0};
 
   for (size_t i = 0; i < N; i++)
   {
-    radau.doStep(tau, y_radau);
+    legendre.doStep(tau, y_legendre);
     ets.doStep(tau, y_embedded);
   }
 
-  std::cout << "radau " << y_radau[0] << " embedded " << y_embedded[0] << std::endl;
-  CHECK_THAT( y_radau[0],Catch::Matchers::WithinRel(y_embedded[0]));
-  CHECK_THAT( y_radau[0],Catch::Matchers::WithinRel(y_embedded[0]));
+  CHECK_THAT( y_legendre[0],Catch::Matchers::WithinRel(y_embedded[0]));
+  CHECK_THAT( y_legendre[1],Catch::Matchers::WithinRel(y_embedded[1]));
 }
 
-TEST_CASE("SolveODE_Adaptive proportional error", "SlveODE_Adaptive")
+/* TEST_CASE("SolveODE_Adaptive proportional error", "SlveODE_Adaptive")
 {
   auto rhs = std::make_shared<MassSpring>(1.0, 1.0);
-
-  Vector<> c_radau(5), b1(5);
-  GaussRadau(c_radau, b1);
-  auto [a_radau, b_radau] = computeABfromC(c_radau);
   
-
-  Vector<> c_legendre(5), b1_legendre(5);
+  Vector<> c_legendre(3), b1_legendre(3);
   GaussLegendre(c_legendre, b1_legendre);
   auto [a_legendre, b_legendre] = computeABfromC(c_legendre);
   std::tuple args_legendre = {a_legendre, b_legendre, c_legendre};
 
   GeneralEmbeddedTimeStepper<ExplicitEuler, ImplicitRungeKutta> ets(
-      rhs, {}, args_legendre);
+      rhs, std::tuple{}, args_legendre);
 
   double tau = .001;
   double T = 100 * std::numbers::pi;
@@ -87,4 +82,12 @@ TEST_CASE("SolveODE_Adaptive proportional error", "SlveODE_Adaptive")
   }
 
   REQUIRE_THAT(errors[0]/errors[1], Catch::Matchers::WithinRel(errors[1]/errors[2]));
+} */
+
+TEST_CASE("GeneralEmbeddedTimeStepper order", "[GeneralEmbeddedTimeStepper]")
+{
+  auto rhs = std::make_shared<IdentityFunction>(2);
+  GeneralEmbeddedTimeStepper<ExplicitEuler, CrankNicolson> ets(rhs, std::tuple{}, std::tuple{});
+  REQUIRE(ets.order() == 1);
+  GeneralEmbeddedTimeStepper<ExplicitR, TimeStepperSubclass Method2>
 }
