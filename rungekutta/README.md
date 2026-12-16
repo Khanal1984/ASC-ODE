@@ -224,9 +224,9 @@ where \(s\) denotes the number of stages.
 
 ![Order of convergence plot](../rungekutta/convergence_Gauss_Radau.png)
 
-In the plot, the slopes are the theoretical order of convergence. Radau IIA s=1 and s=2 as well as Gauss-Legendre s=1 match the theoretical slopes very well. As the order of convergence increases, the methods approach the machine limit, which results in lower convergence orders than theoretically at small timesteps. This is especially noticable at Gauss-Legendre s=3 and Radau IIA s=3. 
+In the plot, the slopes are the theoretical order of convergence. Radau IIA s=1 and s=2 as well as Gauss-Legendre s=1 and s=2 match the theoretical slopes very well. As the order of convergence increases, the methods approach the machine limit, which results in lower convergence orders than theoretically at small timesteps. This is especially noticable at Gauss-Legendre s=3 and Radau IIA s=3. Furthermore, the convergence test fails for Gauss-Legendre s=3 and Radau IIA s=3, since the results are not within the tolerance of +-0.1 when calculating the real order of convergence.
 
-The real obtained order of convergences therefore are lower than the theorretical ones:
+Therefore the real obtained order of convergences are lower than the theorretical ones:
 | Number of stages | Gauss–Legendre method | Radau IIA method |
 |:---:|:---:|:---:|
 | 1 | 2.00 | 0.92 |
