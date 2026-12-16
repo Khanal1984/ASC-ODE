@@ -24,7 +24,7 @@ for Bogacki-Shampine and 2.00 for Explicit Euler/Crank-Nicolson. The full
 tolerance sweep is in `tol_err_ratio_rungekutta.txt` and
 `tol_err_ratio_twomethods.txt`.
 
-![Endpoint error against tolerance](tolerance_vs_end_error.png)
+![Endpoint error against tolerance](../automatic_stepsize_control/tolerance_vs_end_error.png)
 
 ## Arenstorf orbit
 
@@ -43,9 +43,9 @@ The constant-step count is the first power-of-two step count in the search
 whose endpoint position error is below 1 km. The trajectory and adaptive step
 size are written to `arenstoforbit.txt`.
 
-![Arenstorf orbit](arenstorf_orbit.png)
+![Arenstorf orbit](../automatic_stepsize_control/arenstorf_orbit.png)
 
-![Arenstorf adaptive step size](arenstorf_stepsize.png)
+![Arenstorf adaptive step size](../automatic_stepsize_control/arenstorf_stepsize.png)
 
 ## Oregonator
 
@@ -88,4 +88,4 @@ Both methods' sampled concentrations are in
 `oregonator_bogacki_shampine.txt` and `oregonator_implicit.txt`.
 Run `./build/demo_oregonator` from the repository root to regenerate them.
 
-![Oregonator concentrations on a logarithmic scale](oregonator_concentrations.png)
+![Oregonator concentrations on a logarithmic scale](../automatic_stepsize_control/oregonator_concentrations.png)
