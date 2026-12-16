@@ -103,10 +103,12 @@ TEST_CASE("GeneralEmbeddedTimeStepper order", "[GeneralEmbeddedTimeStepper]")
   REQUIRE(ets3.order() == 4);
 }
 
-TEST_CASE("Bogacki-Shampine pair", "[EmbeddedRungeKutta]")
+TEST_CASE("Order computation", "[EmbeddedRungeKutta]")
 {
   auto rhs = std::make_shared<IdentityFunction>(2);
-  EmbeddedRungeKutta ets(rhs, a_bogackiShampine, b_bogackiShampine, b_hat_bogackiShampine, c_bogackiShampine);
+  EmbeddedRungeKutta ets1(rhs, a_bogackiShampine, b_bogackiShampine, b_hat_bogackiShampine, c_bogackiShampine);
+  REQUIRE(ets1.order() == 2);
 
-  REQUIRE(ets.order() == 2);
+  EmbeddedRungeKutta ets2(rhs, a_heunEuler, b_heunEuler, b_hat_heunEuler, c_heunEuler);
+  REQUIRE(ets2.order() == 1);
 }

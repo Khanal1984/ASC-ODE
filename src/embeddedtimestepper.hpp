@@ -1,5 +1,6 @@
 #pragma once
 
+#include "implicitRK.hpp"
 #include "matrix.hpp"
 #include "nonlinfunc.hpp"
 #include "timestepper.hpp"
@@ -132,7 +133,7 @@ public:
   EmbeddedRungeKutta(std::shared_ptr<NonlinearFunction> rhs, Matrix<> a,
                      Vector<> b, Vector<> b_hat, VectorView<> c)
       : EmbeddedTimeStepper(rhs), m_a(a), m_b(b), m_b_hat(b_hat), m_c(c),
-        m_n(rhs->dimX()), m_stages(c.size()), m_order(computeOrder()) {}
+        m_n(rhs->dimX()), m_stages(c.size()), m_order(computeOrder(a, b_hat, c)) {}
 
   double doStepWithError(double tau, VectorView<double> y) override {
     Vector<> k(m_stages * m_n);
@@ -188,11 +189,11 @@ private:
     return std::sqrt(squareSum);
   }
 
-  double computeError(int N) {
+  static double computeError(TimeStepper &stepper, int N) {
     double tau = 2 * std::numbers::pi / N;
     Vector<> y = {1, 0};
     for (int i = 0; i < N; i++)
-      doStep(tau, y);
+      stepper.doStep(tau, y);
 
     const Vector<> exactSolution{1, 0};
 
@@ -202,10 +203,12 @@ private:
     return std::sqrt(diffY1 * diffY1 + diffY2 * diffY2);
   }
 
-  unsigned computeOrder() {
+  static unsigned computeOrder(Matrix<> a, Vector<> b, Vector<> c) {
     auto rhs_temp = std::make_shared<MassSpring>(1.0, 1.0);
+    ExplicitRungeKutta testMethod(rhs_temp, a, b, c);
     const int N = 1 << 7;
-    const double errorRatio = computeError(N) / computeError(2 * N);
+    const double errorRatio =
+        computeError(testMethod, N) / computeError(testMethod, 2 * N);
     return static_cast<unsigned>(std::round(log2(errorRatio)));
   }
 
@@ -218,13 +221,19 @@ private:
   unsigned m_order;
 };
 
-Matrix<> a_bogackiShampine{{0., 0, 0, 0},
+const Matrix<> a_bogackiShampine{{0., 0, 0, 0},
                            {.5, 0, 0, 0},
                            {0, 3. / 4, 0, 0},
                            {2. / 9, 1. / 3, 4. / 9, 0}};
-Vector<> b_bogackiShampine{2. / 9, 1. / 3, 4. / 9, 0};
-Vector<> b_hat_bogackiShampine{7. / 24, .25, 1. / 3, .125};
-Vector<> c_bogackiShampine{0, .5, 3. / 4, 1};
+const Vector<> b_bogackiShampine{2. / 9, 1. / 3, 4. / 9, 0};
+const Vector<> b_hat_bogackiShampine{7. / 24, .25, 1. / 3, .125};
+const Vector<> c_bogackiShampine{0, .5, 3. / 4, 1};
+
+const Matrix<> a_heunEuler{{0, 0},
+                            {1, 0}};
+const Vector<> b_heunEuler{.5, .5};
+const Vector<> b_hat_heunEuler{1, 0};
+const Vector<> c_heunEuler{0, 1};
 
 inline void SolveODE_Adaptive(
     EmbeddedTimeStepper &stepper, double tEnd, double tau, double tol,
