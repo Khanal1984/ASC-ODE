@@ -307,8 +307,8 @@ inline AdaptiveSolveStats SolveODE_Adaptive(
     const double factor =
         errorEstimate == 0.0
             ? maximumStepFactor
-            : std::clamp(safetyFactor *
-                             std::pow(tol / errorEstimate, 1.0 / (p + 1)),
+            : std::clamp(std::pow(safetyFactor * tol / errorEstimate,
+                                  1.0 / (p + 1)),
                          minimumStepFactor, maximumStepFactor);
     tau *= factor;
   }

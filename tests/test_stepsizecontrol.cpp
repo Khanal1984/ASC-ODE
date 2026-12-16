@@ -11,6 +11,7 @@
 #include <cmath>
 #include <memory>
 #include <timestepper.hpp>
+#include <vector>
 
 using namespace ASC_ode;
 using Catch::Matchers::WithinAbs;
@@ -250,6 +251,38 @@ TEST_CASE("Adaptive solver rejects failed steps without changing the state",
   CHECK(stats.acceptedSteps == 2);
   CHECK(stats.rejectedSteps == 1);
   CHECK(callbackSteps == 2);
+}
+
+TEST_CASE("Adaptive controller applies safety factor inside the root",
+          "[SolveODE_Adaptive]")
+{
+  class FixedErrorStepper : public EmbeddedTimeStepper {
+  public:
+    using EmbeddedTimeStepper::EmbeddedTimeStepper;
+
+    double doStepWithError(double tau, VectorView<double> y) override {
+      y[0] += tau;
+      return 0.25;
+    }
+
+    int order() const override { return 3; }
+  };
+
+  auto rhs = std::make_shared<IdentityFunction>(1);
+  FixedErrorStepper stepper(rhs);
+  Vector<> y{0.0};
+  std::vector<double> acceptedStepSizes;
+  const auto callback = [&acceptedStepSizes](
+                            double, VectorView<double>, double tau) {
+    acceptedStepSizes.push_back(tau);
+  };
+
+  SolveODE_Adaptive(stepper, 0.3, 0.1, 0.5, y, 0.0, callback);
+
+  const double expectedSecondStep =
+      0.1 * std::pow(0.9 * 0.5 / 0.25, 1.0 / 4.0);
+  REQUIRE(acceptedStepSizes.size() >= 2);
+  CHECK_THAT(acceptedStepSizes[1], WithinAbs(expectedSecondStep, 1e-14));
 }
 
 TEST_CASE("GeneralEmbeddedTimeStepper returns its high-order result",
