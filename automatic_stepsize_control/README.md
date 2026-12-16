@@ -2,26 +2,16 @@
 
 ## Adaptive solver and embedded methods
 
-`src/embeddedtimestepper.hpp` implements `EmbeddedTimeStepper`,
-`GeneralEmbeddedTimeStepper`, `EmbeddedRungeKutta`, and
-`SolveODE_Adaptive`. The solver clips the last step to `tEnd`, only updates the
-solution after an accepted step, retries a step at half size when Newton throws
-`std::domain_error`, and reports accepted and rejected step counts.
+In `src/embeddedtimestepper.hpp`, an interface `EmbeddedTimeStepper` was defined.
+It has two implementations: 
+1. `GeneralEmbeddedTimeStepper`, which allows to use two different time stepping methods, one for error estimate and one for a good result
+2. `EmbeddedRungeKutta`, which allows to simulate 2 Runge-Kutta methods with different $b$ vectors, where actually only one result is computed per time step and the second $b$ vector is only used for error estimation.
 
-The controller accepts when the estimated local error is at most the requested
-tolerance. It updates the next step using
-
-$$
-\tau_{\mathrm{new}} =
-\tau\left(0.9\frac{\mathrm{tol}}{\mathrm{errest}}\right)^{1/(p+1)},
-$$
-
-limited to between 0.2 and 5 times the current step. `EmbeddedTimeStepper`
-supports a custom error norm while retaining the Euclidean norm by default.
+Also in `src/embeddedtimestepper.hpp`, the method `SolveODE_Adaptive` was implemented. It uses the proposed ingredients from *20.1.1* with a safety factor of $0.9$, a minimum factor of $0.2$ and a maxmimum factor of $5.0$. For calculating the error, the eucledian norm is the default for turning the difference vector into a scalar. However, custom norms can be passed.
 
 ## Bogacki-Shampine pair and tolerance check
 
-The Bogacki-Shampine 3(2) tableau is defined in
+The Bogacki-Shampine tableau is defined in
 `src/embeddedtimestepper.hpp`. A constant-step test integrates the unit
 oscillator at 64 and 128 steps and checks order 3 for `b` and order 2 for
 `b_hat`. Adaptive tests also verify that doubling the tolerance approximately
