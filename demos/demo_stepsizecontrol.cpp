@@ -18,7 +18,7 @@ int main() {
   EmbeddedRungeKutta ets{rhs, a_bogackiShampine, b_bogackiShampine, b_hat_bogackiShampine, c_bogackiShampine};
 
   double tau = .001;
-  double T = 10 * std::numbers::pi;
+  double T = 2 * std::numbers::pi;
   size_t N = T / tau;
 
   std::vector<double> errors;
@@ -34,6 +34,6 @@ int main() {
     errors.push_back(currentError);
     tols.push_back(tol);
     std::cout << tol << " " << currentError << std::endl;
-    tol *= 2;
+    tol += 1e-3;
   }
 }

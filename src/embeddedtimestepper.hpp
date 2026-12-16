@@ -133,9 +133,12 @@ public:
   EmbeddedRungeKutta(std::shared_ptr<NonlinearFunction> rhs, Matrix<> a,
                      Vector<> b, Vector<> b_hat, VectorView<> c)
       : EmbeddedTimeStepper(rhs), m_a(a), m_b(b), m_b_hat(b_hat), m_c(c),
-        m_n(rhs->dimX()), m_stages(c.size()), m_order(computeOrder(a, b_hat, c)) {}
+        m_n(rhs->dimX()), m_stages(c.size()), m_k(m_stages*m_n),
+        m_order(computeOrder(a, b_hat, c)) {}
 
   double doStepWithError(double tau, VectorView<double> y) override {
+
+    Vector<> errorVector(m_stages * m_n);
     Vector<> k(m_stages * m_n);
     for (int j = 0; j < m_stages; j++) {
       Vector<> y_j = y;
@@ -143,13 +146,14 @@ public:
         y_j += tau * m_a(j, i) * k.range(i * m_n, (i + 1) * m_n);
       }
       m_rhs->evaluate(y_j, k.range(j * m_n, (j + 1) * m_n));
+      errorVector += (m_b[j] - m_b_hat[j])*k;
     }
 
     for (int i = 0; i < m_stages; i++) {
       y += tau * m_b(i) * k.range(i * m_n, (i + 1) * m_n);
     }
 
-    return computeError(k);
+    return tau * norm(errorVector);
   }
 
   int order() const override { return m_order; }
@@ -179,13 +183,13 @@ private:
     }
   };
 
-  double computeError(Vector<> k) {
+  static double norm(const Vector<> v)
+  {
     double squareSum = 0;
-    for (size_t j = 0; j < k.size(); j++) {
-      const double currentValue = (m_b[j] - m_b_hat[j]) * k[j];
-      squareSum += currentValue * currentValue;
+    for (size_t i = 0; i < v.size(); i++)
+    {
+        squareSum += v[i] * v[i];
     }
-
     return std::sqrt(squareSum);
   }
 
@@ -219,18 +223,18 @@ private:
   unsigned m_n;
   unsigned m_stages;
   unsigned m_order;
+  Vector<> m_k;
 };
 
 const Matrix<> a_bogackiShampine{{0., 0, 0, 0},
-                           {.5, 0, 0, 0},
-                           {0, 3. / 4, 0, 0},
-                           {2. / 9, 1. / 3, 4. / 9, 0}};
+                                 {.5, 0, 0, 0},
+                                 {0, 3. / 4, 0, 0},
+                                 {2. / 9, 1. / 3, 4. / 9, 0}};
 const Vector<> b_bogackiShampine{2. / 9, 1. / 3, 4. / 9, 0};
 const Vector<> b_hat_bogackiShampine{7. / 24, .25, 1. / 3, .125};
 const Vector<> c_bogackiShampine{0, .5, 3. / 4, 1};
 
-const Matrix<> a_heunEuler{{0, 0},
-                            {1, 0}};
+const Matrix<> a_heunEuler{{0, 0}, {1, 0}};
 const Vector<> b_heunEuler{.5, .5};
 const Vector<> b_hat_heunEuler{1, 0};
 const Vector<> c_heunEuler{0, 1};
@@ -257,14 +261,14 @@ inline void SolveODE_Adaptive(
     if (errorEstimate < tau * tol) {
       t += tau;
       y = yNew; // accept step, continue with the more accurate solution
-      tau = std::pow(.5 * tau * tol / errorEstimate, 1 / p) *
-            tau; // increase step size
+      tau = 1.5 * tau ;//std::pow(.5 * tau * tol / errorEstimate, 1 / p) *
+            //tau; // increase step size
     } else {
       tau *= .5; // decrease step size
     }
-  }
-  if (callback) {
-    callback(errorEstimate, y);
+    if (callback) {
+      callback(t, y);
+    }
   }
 }
 } // namespace ASC_ode
