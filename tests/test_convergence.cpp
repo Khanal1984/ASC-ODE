@@ -10,6 +10,7 @@
 #include <numbers>
 #include <string>
 
+#include "embeddedtimestepper.hpp"
 #include "mass_spring.hpp"
 #include "implicitRK.hpp"
 
@@ -34,6 +35,14 @@ double computeError(std::string method, int N, int stages = 1)
     auto [a, b] = computeABfromC(c);
 
     stepper = std::make_shared<ImplicitRungeKutta>(rhs, a, b, c);
+  }
+  else if (method == "Bogacki-Shampine1")
+  {
+    stepper = std::make_shared<ExplicitRungeKutta>(rhs, a_bogackiShampine, b_bogackiShampine, c_bogackiShampine);
+  }
+  else if (method == "Bogacki-Shampine2")
+  {
+    stepper = std::make_shared<ExplicitRungeKutta>(rhs, a_bogackiShampine, b_hat_bogackiShampine, c_bogackiShampine);
   }
   else
   {
@@ -76,3 +85,6 @@ TEST_CASE("Gauss-Legendre s=3 has order 6", "[convergence]"){ checkOrder("GaussL
 TEST_CASE("Radau IIA s=1 has order 1", "[convergence]"){ checkOrder("RadauIIA", 1, 1); }
 TEST_CASE("Radau IIA s=2 has order 3", "[convergence]"){ checkOrder("RadauIIA", 3, 2); }
 TEST_CASE("Radau IIA s=3 has order 5", "[convergence]"){ checkOrder("RadauIIA", 5, 3); }
+
+TEST_CASE("Bogacki-Shampine 1 has order 2", "convergence") { checkOrder("Bogacki-Shampine1", 3); }
+TEST_CASE("Bogacki-Shampine 2 has order 3", "convergence") { checkOrder("Bogacki-Shampine2", 2); }

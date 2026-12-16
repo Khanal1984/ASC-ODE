@@ -102,3 +102,11 @@ TEST_CASE("GeneralEmbeddedTimeStepper order", "[GeneralEmbeddedTimeStepper]")
   GeneralEmbeddedTimeStepper<ExplicitRungeKutta, ImplicitRungeKutta> ets3(rhs, args_rk4, args_gausslegendre3);
   REQUIRE(ets3.order() == 4);
 }
+
+TEST_CASE("Bogacki-Shampine pair", "[EmbeddedRungeKutta]")
+{
+  auto rhs = std::make_shared<IdentityFunction>(2);
+  EmbeddedRungeKutta ets(rhs, a_bogackiShampine, b_bogackiShampine, b_hat_bogackiShampine, c_bogackiShampine);
+
+  REQUIRE(ets.order() == 2);
+}

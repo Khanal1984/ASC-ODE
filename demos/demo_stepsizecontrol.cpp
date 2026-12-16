@@ -12,8 +12,10 @@ int main() {
   Vector<> c_legendre(2), b1_legendre(2);
   std::tuple args_legendre = {Gauss2a, Gauss2b, Gauss2c};
 
-  GeneralEmbeddedTimeStepper<ExplicitEuler, ImplicitRungeKutta> ets(
-      rhs, std::tuple{}, args_legendre);
+  /* GeneralEmbeddedTimeStepper<ExplicitEuler, ImplicitRungeKutta> ets(
+      rhs, std::tuple{}, args_legendre); */
+
+  EmbeddedRungeKutta ets{rhs, a_bogackiShampine, b_bogackiShampine, b_hat_bogackiShampine, c_bogackiShampine};
 
   double tau = .001;
   double T = 10 * std::numbers::pi;

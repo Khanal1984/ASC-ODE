@@ -1,6 +1,9 @@
 #pragma once
 
+#include "matrix.hpp"
+#include "nonlinfunc.hpp"
 #include "timestepper.hpp"
+#include "vector.hpp"
 
 namespace ASC_ode {
 
@@ -124,6 +127,105 @@ private:
   unsigned m_order;
 };
 
+class EmbeddedRungeKutta : public EmbeddedTimeStepper {
+public:
+  EmbeddedRungeKutta(std::shared_ptr<NonlinearFunction> rhs, Matrix<> a,
+                     Vector<> b, Vector<> b_hat, VectorView<> c)
+      : EmbeddedTimeStepper(rhs), m_a(a), m_b(b), m_b_hat(b_hat), m_c(c),
+        m_n(rhs->dimX()), m_stages(c.size()), m_order(computeOrder()) {}
+
+  double doStepWithError(double tau, VectorView<double> y) override {
+    Vector<> k(m_stages * m_n);
+    for (int j = 0; j < m_stages; j++) {
+      Vector<> y_j = y;
+      for (int i = 0; i < j; i++) {
+        y_j += tau * m_a(j, i) * k.range(i * m_n, (i + 1) * m_n);
+      }
+      m_rhs->evaluate(y_j, k.range(j * m_n, (j + 1) * m_n));
+    }
+
+    for (int i = 0; i < m_stages; i++) {
+      y += tau * m_b(i) * k.range(i * m_n, (i + 1) * m_n);
+    }
+
+    return computeError(k);
+  }
+
+  int order() const override { return m_order; }
+
+private:
+  class MassSpring : public NonlinearFunction {
+  private:
+    double mass;
+    double stiffness;
+
+  public:
+    MassSpring(double m, double k) : mass(m), stiffness(k) {}
+
+    size_t dimX() const override { return 2; }
+    size_t dimF() const override { return 2; }
+
+    void evaluate(VectorView<double> x, VectorView<double> f) const override {
+      f(0) = x(1);
+      f(1) = -stiffness / mass * x(0);
+    }
+
+    void evaluateDeriv(VectorView<double> x,
+                       MatrixView<double> df) const override {
+      df = 0.0;
+      df(0, 1) = 1;
+      df(1, 0) = -stiffness / mass;
+    }
+  };
+
+  double computeError(Vector<> k) {
+    double squareSum = 0;
+    for (size_t j = 0; j < k.size(); j++) {
+      const double currentValue = (m_b[j] - m_b_hat[j]) * k[j];
+      squareSum += currentValue * currentValue;
+    }
+
+    return std::sqrt(squareSum);
+  }
+
+  double computeError(int N) {
+    double tau = 2 * std::numbers::pi / N;
+    Vector<> y = {1, 0};
+    for (int i = 0; i < N; i++)
+      doStep(tau, y);
+
+    const Vector<> exactSolution{1, 0};
+
+    const double diffY1 = y(0) - exactSolution(0);
+    const double diffY2 = y(1) - exactSolution(1);
+
+    return std::sqrt(diffY1 * diffY1 + diffY2 * diffY2);
+  }
+
+  unsigned computeOrder() {
+    auto rhs_temp = std::make_shared<MassSpring>(1.0, 1.0);
+    const int N = 1 << 7;
+    const double errorRatio = computeError(N) / computeError(2 * N);
+    return static_cast<unsigned>(std::round(log2(errorRatio)));
+  }
+
+  Matrix<> m_a;
+  Vector<> m_b;
+  Vector<> m_b_hat;
+  Vector<> m_c;
+  unsigned m_n;
+  unsigned m_stages;
+  unsigned m_order;
+};
+
+Matrix<> a_bogackiShampine{{0., 0, 0, 0},
+                           {.5, 0, 0, 0},
+                           {0, 3. / 4, 0, 0},
+                           {2. / 9, 1. / 3, 4. / 9, 0}};
+Vector<> b_bogackiShampine{2. / 9, 1. / 3, 4. / 9, 0};
+Vector<> b_hat_bogackiShampine{7. / 24, .25, 1. / 3, .125};
+Vector<> c_bogackiShampine{0, .5, 3. / 4, 1};
+
 inline void SolveODE_Adaptive(
     EmbeddedTimeStepper &stepper, double tEnd, double tau, double tol,
     VectorView<double> y, double t0 = 0,
@@ -131,6 +233,7 @@ inline void SolveODE_Adaptive(
 
   double errorEstimate = 0;
   double t = t0;
+  const unsigned p = stepper.order();
   while (t < tEnd) {
     tau = std::min(tau, tEnd - t);
     Vector<double> yNew = y;
@@ -143,9 +246,10 @@ inline void SolveODE_Adaptive(
     }
 
     if (errorEstimate < tau * tol) {
-      t = t + tau;
-      y = yNew;   // accept step, continue with the more accurate solution
-      tau *= 1.5; // increase step size
+      t += tau;
+      y = yNew; // accept step, continue with the more accurate solution
+      tau = std::pow(.5 * tau * tol / errorEstimate, 1 / p) *
+            tau; // increase step size
     } else {
       tau *= .5; // decrease step size
     }
