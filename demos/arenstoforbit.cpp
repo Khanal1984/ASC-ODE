@@ -41,37 +41,22 @@ public:
 
     df = 0.0;
     df(0, 1) = 1.0;
-    df(1, 0) =
-        1.0 - mu_hat * (invR1Cubed - 3.0 * r1x * r1x * invR1Fifth) -
-        mu * (invR2Cubed - 3.0 * r2x * r2x * invR2Fifth);
+    df(1, 0) = 1.0 - mu_hat * (invR1Cubed - 3.0 * r1x * r1x * invR1Fifth) -
+               mu * (invR2Cubed - 3.0 * r2x * r2x * invR2Fifth);
     df(1, 2) =
-        3.0 * mu_hat * r1x * x2 * invR1Fifth +
-        3.0 * mu * r2x * x2 * invR2Fifth;
+        3.0 * mu_hat * r1x * x2 * invR1Fifth + 3.0 * mu * r2x * x2 * invR2Fifth;
     df(1, 3) = 2.0;
     df(2, 3) = 1.0;
     df(3, 0) = df(1, 2);
     df(3, 1) = -2.0;
-    df(3, 2) =
-        1.0 - mu_hat * (invR1Cubed - 3.0 * x2 * x2 * invR1Fifth) -
-        mu * (invR2Cubed - 3.0 * x2 * x2 * invR2Fifth);
+    df(3, 2) = 1.0 - mu_hat * (invR1Cubed - 3.0 * x2 * x2 * invR1Fifth) -
+               mu * (invR2Cubed - 3.0 * x2 * x2 * invR2Fifth);
   }
 
 private:
   constexpr static double mu = .012277471;
   constexpr static double mu_hat = 1. - mu;
 };
-
-double differenceNorm(const Vector<> v1, const Vector<> v2)
-{
-  double squareSum = 0;
-  for (size_t i = 0; i < v1.size(); i++)
-  {
-    const double currentDifference = v1[i] - v2[i];
-    squareSum += currentDifference * currentDifference;
-  }
-
-  return sqrt(squareSum);
-}
 
 int main() {
 
@@ -90,14 +75,21 @@ int main() {
 
   const double initial_tau = .000001;
 
-  const std::string out_filename{"automatic_stepsize_control/arenstoforbit.txt"};
+  const std::string out_filename{
+      "automatic_stepsize_control/arenstoforbit.txt"};
   std::ofstream out_stream{out_filename};
   out_stream << 0.0 << " " << y(0) << " " << y(2) << initial_tau << std::endl;
-  const auto print = [&out_stream](double t, VectorView<> currentY, double tau) {
-    out_stream << t << " " << currentY(0) << " " << currentY(2) << ' ' << tau << std::endl;
+  const auto print = [&out_stream](double t, VectorView<> currentY,
+                                   double tau) {
+    out_stream << t << " " << currentY(0) << " " << currentY(2) << ' ' << tau
+               << std::endl;
   };
 
-  SolveODE_Adaptive(ets, 17.0652166, initial_tau, 1e-14, y, 0, print);
-  const double enderror = differenceNorm(y, y_init);
+  SolveODE_Adaptive(ets, 17.0652166, initial_tau, 1e-10, y, 0, print);
+
+  const double enderror_x1 = y(0) - y_init(0);
+  const double enderror_x2 = y(2) - y_init(2);
+  const double enderror =
+      sqrt(enderror_x1 * enderror_x1 + enderror_x2 * enderror_x2);
   std::cout << "error: " << enderror * 384404 << std::endl;
 }
