@@ -58,22 +58,26 @@ double computeError(std::string method, int N, int stages = 1)
 
   if (method == "GaussLegendre")
     {
-        Vector<> c(stages), b1(stages);
-        GaussLegendre(c, b1);
-        auto [a, b] = computeABfromC(c);
+      Vector<> c(stages), b1(stages);
+      GaussLegendre(c, b1);
+      auto [a, b] = computeABfromC(c);
 
-        stepper = std::make_shared<ImplicitRungeKutta>(rhs, a, b, c);
+      stepper = std::make_shared<ImplicitRungeKutta>(rhs, a, b, c);
     }
 
-    if (method == "RadauIIA")
+  if (method == "RadauIIA")
     {
-        Vector<> c(stages), b1(stages);
-        GaussRadau(c, b1);
-        auto [a, b] = computeABfromC(c);
+      Vector<> c(stages), b1(stages);
+      GaussRadau(c, b1);
+      auto [a, b] = computeABfromC(c);
 
-        stepper = std::make_shared<ImplicitRungeKutta>(rhs, a, b, c);
+      stepper = std::make_shared<ImplicitRungeKutta>(rhs, a, b, c);
     }
-  
+  if (method == "ExplicitRK4")
+    {
+      stages = 4;
+      stepper = std::make_shared<ExplicitRungeKutta>(rhs, RK4a, RK4b, RK4c);
+    }
 
   double T = 2*std::numbers::pi;
   double tau = T / N;
@@ -88,7 +92,7 @@ double computeError(std::string method, int N, int stages = 1)
 
 int main()
 {
-  std::string methods[] = { "ExplicitEuler", "ImprovedEuler", "ImplicitEuler", "CrankNicolson", "GaussLegendre", "RadauIIA" };
+  std::string methods[] = { "ExplicitEuler", "ImprovedEuler", "ImplicitEuler", "CrankNicolson", "GaussLegendre", "RadauIIA", "ExplicitRK4" };
   
   int stages[] = {1, 2, 3};
 
@@ -98,6 +102,9 @@ int main()
     {
       if (method != "GaussLegendre" && method != "RadauIIA" && s > 1)
           continue;
+      
+      if (method == "ExplicitRK4")
+        s=4;
 
       std::string filename = "results_Timestepper/convergence/convergence_" + method;
 

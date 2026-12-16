@@ -36,6 +36,11 @@ double computeError(std::string method, int N, int stages = 1)
 
     stepper = std::make_shared<ImplicitRungeKutta>(rhs, a, b, c);
   }
+  else if (method == "ExplicitRK4")
+  {
+    stages = 4;
+    stepper = std::make_shared<ExplicitRungeKutta>(rhs, RK4a, RK4b, RK4c);
+  }
   else if (method == "Bogacki-Shampine1")
   {
     stepper = std::make_shared<ExplicitRungeKutta>(rhs, a_bogackiShampine, b_bogackiShampine, c_bogackiShampine);
@@ -85,6 +90,8 @@ TEST_CASE("Gauss-Legendre s=3 has order 6", "[convergence]"){ checkOrder("GaussL
 TEST_CASE("Radau IIA s=1 has order 1", "[convergence]"){ checkOrder("RadauIIA", 1, 1); }
 TEST_CASE("Radau IIA s=2 has order 3", "[convergence]"){ checkOrder("RadauIIA", 3, 2); }
 TEST_CASE("Radau IIA s=3 has order 5", "[convergence]"){ checkOrder("RadauIIA", 5, 3); }
+
+TEST_CASE("Explicit Runge Kutta 4 has order 4", "[convergence]"){ checkOrder("ExplicitRK4", 4, 4); }
 
 TEST_CASE("Bogacki-Shampine 1 has order 2", "convergence") { checkOrder("Bogacki-Shampine1", 3); }
 TEST_CASE("Bogacki-Shampine 2 has order 3", "convergence") { checkOrder("Bogacki-Shampine2", 2); }
