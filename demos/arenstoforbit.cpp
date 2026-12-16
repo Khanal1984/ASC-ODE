@@ -1,5 +1,8 @@
 #include <cmath>
 #include <fstream>
+#include <iomanip>
+#include <iostream>
+#include <stdexcept>
 #include <tuple>
 
 #include "embeddedtimestepper.hpp"
@@ -58,38 +61,75 @@ private:
   constexpr static double mu_hat = 1. - mu;
 };
 
+double positionErrorKm(VectorView<double> y, VectorView<double> reference) {
+  const double dx1 = y(0) - reference(0);
+  const double dx2 = y(2) - reference(2);
+  return std::sqrt(dx1 * dx1 + dx2 * dx2) * 384000.0;
+}
+
 int main() {
 
   auto rhs = std::make_shared<Arenstorf>();
-  int stages_radau = 5;
-  Vector<> c_radau(stages_radau), b1_radau(stages_radau);
-  GaussRadau(c_radau, b1_radau);
-  auto [a_radau, b_radau] = computeABfromC(c_radau);
-  std::tuple argsRadau = {a_radau, b_radau, c_radau};
+  const std::tuple argsRK4{RK4a, RK4b, RK4c};
   const auto [a_GaussLegendre, b_GaussLegendre] = computeABfromC(Gauss3c);
-  const std::tuple argsGuassLegendre{a_GaussLegendre, b_GaussLegendre, Gauss3c};
-  GeneralEmbeddedTimeStepper<ImplicitRungeKutta, ImplicitRungeKutta> ets(
-      rhs, argsRadau, argsGuassLegendre);
+  const std::tuple argsGaussLegendre{a_GaussLegendre, b_GaussLegendre, Gauss3c};
+  GeneralEmbeddedTimeStepper<ExplicitRungeKutta, ImplicitRungeKutta> ets(
+      rhs, argsRK4, argsGaussLegendre);
   const Vector<> y_init{.994, 0, 0, -2.0015851063790825};
   Vector<> y = y_init;
 
-  const double initial_tau = .000001;
+  constexpr double endTime = 17.0652166;
+  constexpr double initialTau = 0.001;
+  constexpr double tolerance = 1e-7;
+  constexpr double targetAccuracyKm = 1.0;
 
   const std::string out_filename{
       "automatic_stepsize_control/arenstoforbit.txt"};
   std::ofstream out_stream{out_filename};
-  out_stream << 0.0 << " " << y(0) << " " << y(2) << initial_tau << std::endl;
+  if (!out_stream) {
+    throw std::runtime_error("could not open Arenstorf output file");
+  }
+  out_stream << std::setprecision(16);
+  out_stream << 0.0 << " " << y(0) << " " << y(2) << " " << initialTau
+             << '\n';
   const auto print = [&out_stream](double t, VectorView<> currentY,
                                    double tau) {
     out_stream << t << " " << currentY(0) << " " << currentY(2) << ' ' << tau
-               << std::endl;
+               << '\n';
   };
 
-  SolveODE_Adaptive(ets, 17.0652166, initial_tau, 1e-10, y, 0, print);
+  const AdaptiveSolveStats adaptiveStats =
+      SolveODE_Adaptive(ets, endTime, initialTau, tolerance, y, 0, print);
 
-  const double enderror_x1 = y(0) - y_init(0);
-  const double enderror_x2 = y(2) - y_init(2);
-  const double enderror =
-      sqrt(enderror_x1 * enderror_x1 + enderror_x2 * enderror_x2);
-  std::cout << "error: " << enderror * 384404 << std::endl;
+  const double adaptiveErrorKm = positionErrorKm(y, y_init);
+  if (adaptiveErrorKm > targetAccuracyKm) {
+    throw std::runtime_error("adaptive Arenstorf result exceeds 1 km error");
+  }
+
+  ExplicitRungeKutta rk4(rhs, RK4a, RK4b, RK4c);
+  size_t constantSteps = 0;
+  double constantErrorKm = 0.0;
+  for (size_t steps = 128; steps <= (1U << 20); steps *= 2) {
+    Vector<> y_rk4 = y_init;
+    const double tau = endTime / steps;
+    for (size_t i = 0; i < steps; ++i) {
+      rk4.doStep(tau, y_rk4);
+    }
+    constantErrorKm = positionErrorKm(y_rk4, y_init);
+    if (std::isfinite(constantErrorKm) &&
+        constantErrorKm <= targetAccuracyKm) {
+      constantSteps = steps;
+      break;
+    }
+  }
+  if (constantSteps == 0) {
+    throw std::runtime_error("constant-step RK4 did not reach 1 km accuracy");
+  }
+
+  std::cout << "Adaptive steps: " << adaptiveStats.acceptedSteps
+            << " accepted, " << adaptiveStats.rejectedSteps << " rejected\n"
+            << "Adaptive endpoint position error: " << adaptiveErrorKm
+            << " km\n"
+            << "Constant-step RK4 steps for 1 km accuracy: " << constantSteps
+            << " (endpoint error " << constantErrorKm << " km)\n";
 }

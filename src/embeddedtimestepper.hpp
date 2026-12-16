@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
 #include <functional>
 #include <utility>
 
@@ -262,7 +263,12 @@ const Vector<> b_heunEuler{.5, .5};
 const Vector<> b_hat_heunEuler{1, 0};
 const Vector<> c_heunEuler{0, 1};
 
-inline void SolveODE_Adaptive(
+struct AdaptiveSolveStats {
+  std::size_t acceptedSteps = 0;
+  std::size_t rejectedSteps = 0;
+};
+
+inline AdaptiveSolveStats SolveODE_Adaptive(
     EmbeddedTimeStepper &stepper, double tEnd, double tau, double tol,
     VectorView<double> y, double t0 = 0,
     std::function<void(double, VectorView<double>, double)> callback = nullptr) {
@@ -272,6 +278,7 @@ inline void SolveODE_Adaptive(
   constexpr double maximumStepFactor = 5.0;
 
   double t = t0;
+  AdaptiveSolveStats stats;
   const unsigned p = stepper.order();
   while (t < tEnd) {
     tau = std::min(tau, tEnd - t);
@@ -281,16 +288,20 @@ inline void SolveODE_Adaptive(
     try {
       errorEstimate = stepper.doStepWithError(tau, yNew);
     } catch (const std::domain_error &newton_error) {
+      ++stats.rejectedSteps;
       tau *= .5;
       continue;
     }
 
     if (errorEstimate <= tol) {
+      ++stats.acceptedSteps;
       t += tau;
       y = yNew; // accept step, continue with the more accurate solution
       if (callback) {
         callback(t, y, tau);
       }
+    } else {
+      ++stats.rejectedSteps;
     }
 
     const double factor =
@@ -301,5 +312,6 @@ inline void SolveODE_Adaptive(
                          minimumStepFactor, maximumStepFactor);
     tau *= factor;
   }
+  return stats;
 }
 } // namespace ASC_ode

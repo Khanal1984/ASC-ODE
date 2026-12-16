@@ -81,10 +81,10 @@ ASC_ode::EmbeddedTimeStepper::ErrorNorm scaledRmsError(double atol,
     };
 }
 
-size_t solveAndWrite(EmbeddedTimeStepper &stepper,
-                     const std::string &filename, VectorView<double> initial,
-                     double initialTau, double tEnd,
-                     EmbeddedTimeStepper::ErrorNorm errorNorm) {
+AdaptiveSolveStats solveAndWrite(
+    EmbeddedTimeStepper &stepper, const std::string &filename,
+    VectorView<double> initial, double initialTau, double tEnd,
+    EmbeddedTimeStepper::ErrorNorm errorNorm) {
     constexpr double outputInterval = 0.1;
     stepper.setErrorNorm(std::move(errorNorm));
 
@@ -105,10 +105,8 @@ size_t solveAndWrite(EmbeddedTimeStepper &stepper,
     };
     writeSample(0.0, y, initialTau);
 
-    size_t acceptedSteps = 0;
     double nextOutputTime = outputInterval;
     const auto callback = [&](double t, VectorView<double> state, double tau) {
-        ++acceptedSteps;
         if (t >= nextOutputTime || t >= tEnd) {
             writeSample(t, state, tau);
             while (nextOutputTime <= t) {
@@ -117,8 +115,8 @@ size_t solveAndWrite(EmbeddedTimeStepper &stepper,
         }
     };
 
-    SolveODE_Adaptive(stepper, tEnd, initialTau, 1.0, y, 0.0, callback);
-    return acceptedSteps;
+    return SolveODE_Adaptive(stepper, tEnd, initialTau, 1.0, y, 0.0,
+                              callback);
 }
 
 int main() {
@@ -132,7 +130,7 @@ int main() {
     EmbeddedRungeKutta bogackiShampine(
         rhs, a_bogackiShampine, b_bogackiShampine, b_hat_bogackiShampine,
         c_bogackiShampine);
-    const size_t explicitSteps =
+    const AdaptiveSolveStats explicitStats =
         solveAndWrite(bogackiShampine,
                       "automatic_stepsize_control/oregonator_bogacki_shampine.txt",
                       initial, 1e-6, endTime, errorNorm);
@@ -143,12 +141,14 @@ int main() {
     const std::tuple radauArgs{radauA, radauB, radauNodes};
     GeneralEmbeddedTimeStepper<ImplicitEuler, ImplicitRungeKutta> radauPair(
         rhs, std::tuple{}, radauArgs);
-    const size_t implicitSteps =
+    const AdaptiveSolveStats implicitStats =
         solveAndWrite(radauPair,
                       "automatic_stepsize_control/oregonator_implicit.txt",
                       initial, 1e-3, endTime, errorNorm);
 
-    std::cout << "Bogacki-Shampine accepted steps: " << explicitSteps << '\n'
-              << "Implicit Euler/Radau IIA accepted steps: " << implicitSteps
-              << '\n';
+    std::cout << "Bogacki-Shampine steps: " << explicitStats.acceptedSteps
+              << " accepted, " << explicitStats.rejectedSteps << " rejected\n"
+              << "Implicit Euler/Radau IIA steps: "
+              << implicitStats.acceptedSteps << " accepted, "
+              << implicitStats.rejectedSteps << " rejected\n";
 }

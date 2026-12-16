@@ -113,6 +113,34 @@ TEST_CASE("Order computation", "[EmbeddedRungeKutta]")
   REQUIRE(ets2.order() == 1);
 }
 
+TEST_CASE("Bogacki-Shampine weights have the expected constant-step orders",
+          "[EmbeddedRungeKutta]")
+{
+  auto rhs = std::make_shared<MassSpring>(1.0, 1.0);
+  const Vector<> exactSolution{1.0, 0.0};
+  auto errorFor = [&](const Vector<> &b, size_t steps) {
+    ExplicitRungeKutta method(rhs, a_bogackiShampine, b,
+                              c_bogackiShampine);
+    Vector<> y{1.0, 0.0};
+    const double tau = 2 * std::numbers::pi / steps;
+    for (size_t i = 0; i < steps; ++i) {
+      method.doStep(tau, y);
+    }
+    return norm(y - exactSolution);
+  };
+  constexpr size_t steps = 64;
+
+  const double highOrder =
+      std::log2(errorFor(b_bogackiShampine, steps) /
+                errorFor(b_bogackiShampine, 2 * steps));
+  const double lowOrder =
+      std::log2(errorFor(b_hat_bogackiShampine, steps) /
+                errorFor(b_hat_bogackiShampine, 2 * steps));
+
+  CHECK_THAT(highOrder, WithinAbs(3.0, 0.1));
+  CHECK_THAT(lowOrder, WithinAbs(2.0, 0.1));
+}
+
 TEST_CASE("EmbeddedRungeKutta error estimate combines stages",
           "[EmbeddedRungeKutta]")
 {
@@ -144,6 +172,22 @@ TEST_CASE("Adaptive endpoint error scales with tolerance",
   const double errorAtTwiceTol = endpointError(0.002);
 
   CHECK_THAT(errorAtTwiceTol / errorAtTol, WithinAbs(2.0, 0.15));
+
+  GeneralEmbeddedTimeStepper<ExplicitEuler, CrankNicolson> twoMethodPair(
+      rhs, std::tuple{}, std::tuple{});
+  const double pairErrorAtTol = [&] {
+    Vector<> y{1.0, 0.0};
+    SolveODE_Adaptive(twoMethodPair, 2 * std::numbers::pi, 0.001, 0.001, y);
+    return norm(y - exactSolution);
+  }();
+  const double pairErrorAtTwiceTol = [&] {
+    Vector<> y{1.0, 0.0};
+    SolveODE_Adaptive(twoMethodPair, 2 * std::numbers::pi, 0.001, 0.002, y);
+    return norm(y - exactSolution);
+  }();
+
+  CHECK_THAT(pairErrorAtTwiceTol / pairErrorAtTol,
+             WithinAbs(2.0, 0.15));
 }
 
 TEST_CASE("Embedded steppers accept a custom error norm",
@@ -169,4 +213,65 @@ TEST_CASE("Embedded steppers accept a custom error norm",
   CHECK_THAT(pairError,
              WithinAbs((1.1052631578947367 - 1.1) / (1.0 + 1.1052631578947367),
                        1e-14));
+}
+
+TEST_CASE("Adaptive solver rejects failed steps without changing the state",
+          "[SolveODE_Adaptive]")
+{
+  class RejectLargeSteps : public EmbeddedTimeStepper {
+  public:
+    using EmbeddedTimeStepper::EmbeddedTimeStepper;
+
+    double doStepWithError(double tau, VectorView<double> y) override {
+      y[0] += 100.0;
+      if (tau > 0.5) {
+        throw std::domain_error("test step failure");
+      }
+      y[0] -= 100.0;
+      y[0] += tau;
+      return 0.0;
+    }
+
+    int order() const override { return 1; }
+  };
+
+  auto rhs = std::make_shared<IdentityFunction>(1);
+  RejectLargeSteps stepper(rhs);
+  Vector<> y{0.0};
+  size_t callbackSteps = 0;
+  const auto callback = [&callbackSteps](double, VectorView<double>, double) {
+    ++callbackSteps;
+  };
+
+  const AdaptiveSolveStats stats =
+      SolveODE_Adaptive(stepper, 1.0, 1.0, 1.0, y, 0.0, callback);
+
+  CHECK_THAT(y[0], WithinAbs(1.0, 1e-14));
+  CHECK(stats.acceptedSteps == 2);
+  CHECK(stats.rejectedSteps == 1);
+  CHECK(callbackSteps == 2);
+}
+
+TEST_CASE("GeneralEmbeddedTimeStepper returns its high-order result",
+          "[GeneralEmbeddedTimeStepper]")
+{
+  auto rhs = std::make_shared<MassSpring>(1.0, 1.0);
+  const std::tuple argsRK2{RK2a, RK2b, RK2c};
+  const std::tuple argsRK4{RK4a, RK4b, RK4c};
+  GeneralEmbeddedTimeStepper<ExplicitRungeKutta, ExplicitRungeKutta> stepper(
+      rhs, argsRK2, argsRK4);
+  Vector<> y{1.0, 0.0};
+  const double tau = 0.1;
+  Vector<> low = y;
+  Vector<> high = y;
+  ExplicitRungeKutta rk2(rhs, RK2a, RK2b, RK2c);
+  ExplicitRungeKutta rk4(rhs, RK4a, RK4b, RK4c);
+  rk2.doStep(tau, low);
+  rk4.doStep(tau, high);
+
+  const double estimatedError = stepper.doStepWithError(tau, y);
+
+  CHECK_THAT(y[0], WithinAbs(high[0], 1e-14));
+  CHECK_THAT(y[1], WithinAbs(high[1], 1e-14));
+  CHECK_THAT(estimatedError, WithinAbs(norm(high - low), 1e-14));
 }
