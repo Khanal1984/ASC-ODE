@@ -72,7 +72,10 @@ int main() {
 
   const std::string out_filename{"automatic_stepsize_control/arenstoforbit.txt"};
   std::ofstream out_stream{out_filename};
-  const auto print = [&out_stream](double t, VectorView<> currentY) { out_stream << t << " " << currentY(0) << ' ' << currentY(3) << std::endl; };
+  out_stream << 0.0 << " " << y(0) << " " << y(2) << std::endl;
+  const auto print = [&out_stream](double t, VectorView<> currentY) {
+    out_stream << t << " " << currentY(0) << " " << currentY(2) << std::endl;
+  };
 
-  SolveODE_Adaptive(ets, 17.0652166, .001, .0000001, y, 0, print);
+  SolveODE_Adaptive(ets, 17.0652166, .00001, .0000001, y, 0, print);
 }
