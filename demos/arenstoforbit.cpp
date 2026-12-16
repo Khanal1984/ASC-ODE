@@ -1,5 +1,6 @@
 #include <cmath>
 #include <fstream>
+#include <tuple>
 
 #include "embeddedtimestepper.hpp"
 #include "implicitRK.hpp"
@@ -60,22 +61,43 @@ private:
   constexpr static double mu_hat = 1. - mu;
 };
 
+double differenceNorm(const Vector<> v1, const Vector<> v2)
+{
+  double squareSum = 0;
+  for (size_t i = 0; i < v1.size(); i++)
+  {
+    const double currentDifference = v1[i] - v2[i];
+    squareSum += currentDifference * currentDifference;
+  }
+
+  return sqrt(squareSum);
+}
+
 int main() {
 
   auto rhs = std::make_shared<Arenstorf>();
-  const std::tuple argsRK4{RK4a, RK4b, RK4c};
+  int stages_radau = 5;
+  Vector<> c_radau(stages_radau), b1_radau(stages_radau);
+  GaussRadau(c_radau, b1_radau);
+  auto [a_radau, b_radau] = computeABfromC(c_radau);
+  std::tuple argsRadau = {a_radau, b_radau, c_radau};
   const auto [a_GaussLegendre, b_GaussLegendre] = computeABfromC(Gauss3c);
   const std::tuple argsGuassLegendre{a_GaussLegendre, b_GaussLegendre, Gauss3c};
-  GeneralEmbeddedTimeStepper<ExplicitRungeKutta, ImplicitRungeKutta> ets(
-      rhs, argsRK4, argsGuassLegendre);
-  Vector<> y{.994, 0, 0, -2.0015851063790825};
+  GeneralEmbeddedTimeStepper<ImplicitRungeKutta, ImplicitRungeKutta> ets(
+      rhs, argsRadau, argsGuassLegendre);
+  const Vector<> y_init{.994, 0, 0, -2.0015851063790825};
+  Vector<> y = y_init;
+
+  const double initial_tau = .000001;
 
   const std::string out_filename{"automatic_stepsize_control/arenstoforbit.txt"};
   std::ofstream out_stream{out_filename};
-  out_stream << 0.0 << " " << y(0) << " " << y(2) << std::endl;
-  const auto print = [&out_stream](double t, VectorView<> currentY) {
-    out_stream << t << " " << currentY(0) << " " << currentY(2) << std::endl;
+  out_stream << 0.0 << " " << y(0) << " " << y(2) << initial_tau << std::endl;
+  const auto print = [&out_stream](double t, VectorView<> currentY, double tau) {
+    out_stream << t << " " << currentY(0) << " " << currentY(2) << ' ' << tau << std::endl;
   };
 
-  SolveODE_Adaptive(ets, 17.0652166, .00001, .0000001, y, 0, print);
+  SolveODE_Adaptive(ets, 17.0652166, initial_tau, 1e-14, y, 0, print);
+  const double enderror = differenceNorm(y, y_init);
+  std::cout << "error: " << enderror * 384404 << std::endl;
 }

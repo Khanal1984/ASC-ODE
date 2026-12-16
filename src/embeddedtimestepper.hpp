@@ -244,7 +244,7 @@ const Vector<> c_heunEuler{0, 1};
 inline void SolveODE_Adaptive(
     EmbeddedTimeStepper &stepper, double tEnd, double tau, double tol,
     VectorView<double> y, double t0 = 0,
-    std::function<void(double, VectorView<double>)> callback = nullptr) {
+    std::function<void(double, VectorView<double>, double)> callback = nullptr) {
 
   constexpr double safetyFactor = 0.9;
   constexpr double minimumStepFactor = 0.2;
@@ -268,7 +268,7 @@ inline void SolveODE_Adaptive(
       t += tau;
       y = yNew; // accept step, continue with the more accurate solution
       if (callback) {
-        callback(t, y);
+        callback(t, y, tau);
       }
     }
 
