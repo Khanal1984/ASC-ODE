@@ -1,5 +1,8 @@
 #pragma once
 
+#include <algorithm>
+#include <cmath>
+
 #include "implicitRK.hpp"
 #include "matrix.hpp"
 #include "nonlinfunc.hpp"
@@ -133,12 +136,13 @@ public:
   EmbeddedRungeKutta(std::shared_ptr<NonlinearFunction> rhs, Matrix<> a,
                      Vector<> b, Vector<> b_hat, VectorView<> c)
       : EmbeddedTimeStepper(rhs), m_a(a), m_b(b), m_b_hat(b_hat), m_c(c),
-        m_n(rhs->dimX()), m_stages(c.size()), m_k(m_stages*m_n),
+        m_n(rhs->dimX()), m_stages(c.size()), m_k(m_stages * m_n),
         m_order(computeOrder(a, b_hat, c)) {}
 
   double doStepWithError(double tau, VectorView<double> y) override {
 
-    Vector<> errorVector(m_stages * m_n);
+    Vector<> errorVector(m_n);
+    errorVector = 0.0;
     Vector<> k(m_stages * m_n);
     for (int j = 0; j < m_stages; j++) {
       Vector<> y_j = y;
@@ -146,7 +150,7 @@ public:
         y_j += tau * m_a(j, i) * k.range(i * m_n, (i + 1) * m_n);
       }
       m_rhs->evaluate(y_j, k.range(j * m_n, (j + 1) * m_n));
-      errorVector += (m_b[j] - m_b_hat[j])*k;
+      errorVector += (m_b[j] - m_b_hat[j]) * k.range(j * m_n, (j + 1) * m_n);
     }
 
     for (int i = 0; i < m_stages; i++) {
@@ -183,12 +187,10 @@ private:
     }
   };
 
-  static double norm(const Vector<> v)
-  {
+  static double norm(const Vector<> v) {
     double squareSum = 0;
-    for (size_t i = 0; i < v.size(); i++)
-    {
-        squareSum += v[i] * v[i];
+    for (size_t i = 0; i < v.size(); i++) {
+      squareSum += v[i] * v[i];
     }
     return std::sqrt(squareSum);
   }
@@ -244,13 +246,17 @@ inline void SolveODE_Adaptive(
     VectorView<double> y, double t0 = 0,
     std::function<void(double, VectorView<double>)> callback = nullptr) {
 
-  double errorEstimate = 0;
+  constexpr double safetyFactor = 0.9;
+  constexpr double minimumStepFactor = 0.2;
+  constexpr double maximumStepFactor = 5.0;
+
   double t = t0;
   const unsigned p = stepper.order();
   while (t < tEnd) {
     tau = std::min(tau, tEnd - t);
     Vector<double> yNew = y;
 
+    double errorEstimate;
     try {
       errorEstimate = stepper.doStepWithError(tau, yNew);
     } catch (const std::domain_error &newton_error) {
@@ -258,17 +264,21 @@ inline void SolveODE_Adaptive(
       continue;
     }
 
-    if (errorEstimate < tau * tol) {
+    if (errorEstimate <= tol) {
       t += tau;
       y = yNew; // accept step, continue with the more accurate solution
-      tau = 1.5 * tau ;//std::pow(.5 * tau * tol / errorEstimate, 1 / p) *
-            //tau; // increase step size
-    } else {
-      tau *= .5; // decrease step size
+      if (callback) {
+        callback(t, y);
+      }
     }
-    if (callback) {
-      callback(t, y);
-    }
+
+    const double factor =
+        errorEstimate == 0.0
+            ? maximumStepFactor
+            : std::clamp(safetyFactor *
+                             std::pow(tol / errorEstimate, 1.0 / (p + 1)),
+                         minimumStepFactor, maximumStepFactor);
+    tau *= factor;
   }
 }
 } // namespace ASC_ode

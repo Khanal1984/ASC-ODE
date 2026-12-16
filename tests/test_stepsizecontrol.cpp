@@ -112,3 +112,36 @@ TEST_CASE("Order computation", "[EmbeddedRungeKutta]")
   EmbeddedRungeKutta ets2(rhs, a_heunEuler, b_heunEuler, b_hat_heunEuler, c_heunEuler);
   REQUIRE(ets2.order() == 1);
 }
+
+TEST_CASE("EmbeddedRungeKutta error estimate combines stages",
+          "[EmbeddedRungeKutta]")
+{
+  auto rhs = std::make_shared<IdentityFunction>(1);
+  EmbeddedRungeKutta ets(rhs, a_heunEuler, b_heunEuler, b_hat_heunEuler,
+                         c_heunEuler);
+  Vector<> y{1.0};
+
+  const double errorEstimate = ets.doStepWithError(0.1, y);
+
+  CHECK_THAT(y(0), WithinAbs(1.105, 1e-14));
+  CHECK_THAT(errorEstimate, WithinAbs(0.005, 1e-14));
+}
+
+TEST_CASE("Adaptive endpoint error scales with tolerance",
+          "[SolveODE_Adaptive]")
+{
+  auto rhs = std::make_shared<MassSpring>(1.0, 1.0);
+  EmbeddedRungeKutta ets(rhs, a_bogackiShampine, b_bogackiShampine,
+                         b_hat_bogackiShampine, c_bogackiShampine);
+  const Vector<> exactSolution{1.0, 0.0};
+  auto endpointError = [&](double tol) {
+    Vector<> y{1.0, 0.0};
+    SolveODE_Adaptive(ets, 2 * std::numbers::pi, 0.001, tol, y);
+    return norm(y - exactSolution);
+  };
+
+  const double errorAtTol = endpointError(0.001);
+  const double errorAtTwiceTol = endpointError(0.002);
+
+  CHECK_THAT(errorAtTwiceTol / errorAtTol, WithinAbs(2.0, 0.15));
+}
