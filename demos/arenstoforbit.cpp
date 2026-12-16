@@ -1,3 +1,6 @@
+#include <cmath>
+#include <fstream>
+
 #include "embeddedtimestepper.hpp"
 #include "implicitRK.hpp"
 #include "nonlinfunc.hpp"
@@ -24,7 +27,32 @@ public:
 
   void evaluateDeriv(VectorView<double> x,
                      MatrixView<double> df) const override {
-    // TODO: implement
+    const double x1 = x(0);
+    const double x2 = x(2);
+    const double r1x = x1 + mu;
+    const double r2x = x1 - mu_hat;
+    const double r1Squared = r1x * r1x + x2 * x2;
+    const double r2Squared = r2x * r2x + x2 * x2;
+    const double invR1Cubed = 1.0 / std::pow(r1Squared, 1.5);
+    const double invR2Cubed = 1.0 / std::pow(r2Squared, 1.5);
+    const double invR1Fifth = invR1Cubed / r1Squared;
+    const double invR2Fifth = invR2Cubed / r2Squared;
+
+    df = 0.0;
+    df(0, 1) = 1.0;
+    df(1, 0) =
+        1.0 - mu_hat * (invR1Cubed - 3.0 * r1x * r1x * invR1Fifth) -
+        mu * (invR2Cubed - 3.0 * r2x * r2x * invR2Fifth);
+    df(1, 2) =
+        3.0 * mu_hat * r1x * x2 * invR1Fifth +
+        3.0 * mu * r2x * x2 * invR2Fifth;
+    df(1, 3) = 2.0;
+    df(2, 3) = 1.0;
+    df(3, 0) = df(1, 2);
+    df(3, 1) = -2.0;
+    df(3, 2) =
+        1.0 - mu_hat * (invR1Cubed - 3.0 * x2 * x2 * invR1Fifth) -
+        mu * (invR2Cubed - 3.0 * x2 * x2 * invR2Fifth);
   }
 
 private:
@@ -42,7 +70,9 @@ int main() {
       rhs, argsRK4, argsGuassLegendre);
   Vector<> y{.994, 0, 0, -2.0015851063790825};
 
-  constexpr auto print = [](double t, VectorView<> currentY) { std::cout << t << " " << currentY(0) << ' ' << currentY(3) << std::endl; };
+  const std::string out_filename{"automatic_stepsize_control/arenstoforbit.txt"};
+  std::ofstream out_stream{out_filename};
+  const auto print = [&out_stream](double t, VectorView<> currentY) { out_stream << t << " " << currentY(0) << ' ' << currentY(3) << std::endl; };
 
   SolveODE_Adaptive(ets, 17.0652166, .001, .0000001, y, 0, print);
 }
