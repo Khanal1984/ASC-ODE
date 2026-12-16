@@ -315,4 +315,4 @@ In the last step, the order of convergence for Runge Kutta s = 4 is tested with 
 ## References
 Fronk, C., and Petzold, L. (2024). Training stiff neural ordinary differential equations with implicit single-step methods. *Chaos, 34*(12), 123147. `https://doi.org/10.1063/5.0243382`
 
-Wikipedia contributors, "Gauss–Legendre method," Wikipedia, The Free Encyclopedia. Accessed: December 15, 2026. ['https://en.wikipedia.org/wiki/Gauss%E2%80%93Legendre_method']
+Wikipedia contributors, "Gauss–Legendre method," Wikipedia, The Free Encyclopedia. Accessed: December 15, 2026. [https://en.wikipedia.org/wiki/Gauss%E2%80%93Legendre_method]
