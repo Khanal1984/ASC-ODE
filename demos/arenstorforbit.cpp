@@ -84,7 +84,7 @@ int main() {
   constexpr double targetAccuracyKm = 1.0;
 
   const std::string out_filename{
-      "automatic_stepsize_control/arenstoforbit.txt"};
+      "automatic_stepsize_control/arenstorforbit.txt"};
   std::ofstream out_stream{out_filename};
   if (!out_stream) {
     throw std::runtime_error("could not open Arenstorf output file");
