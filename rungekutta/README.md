@@ -308,6 +308,10 @@ The explicit Runge Kutta method is tested with the mass spring system again. Her
 
 ![Order of convergence plot](../rungekutta/explicitRK.png)
 
+In the last step, the order of convergence for Runge Kutta s = 4 is tested with a convergence test. As shown in the figure below, the order of convergence matches the theoretical order of convergence.
+
+![Order of convergence plot RK4](../rungekutta/convergence_RK4.png)
+
 ## References
 Fronk, C., and Petzold, L. (2024). Training stiff neural ordinary differential equations with implicit single-step methods. Chaos, 34(12), 123147. https://doi.org/10.1063/5.0243382
 
