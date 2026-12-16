@@ -28,6 +28,9 @@ target_link_libraries (stepsizecontrol_demo PUBLIC nanoblas)
 add_executable(demo_arenstoforbit demos/arenstoforbit.cpp)
 target_link_libraries (demo_arenstoforbit PUBLIC nanoblas)
 
+add_executable(demo_oregonator demos/oregonator.cpp)
+target_link_libraries (demo_oregonator PUBLIC nanoblas)
+
 enable_testing()
 add_subdirectory (tests)
 

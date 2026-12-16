@@ -145,3 +145,28 @@ TEST_CASE("Adaptive endpoint error scales with tolerance",
 
   CHECK_THAT(errorAtTwiceTol / errorAtTol, WithinAbs(2.0, 0.15));
 }
+
+TEST_CASE("Embedded steppers accept a custom error norm",
+          "[EmbeddedTimeStepper]")
+{
+  auto rhs = std::make_shared<IdentityFunction>(1);
+  const auto scaledNorm = [](VectorView<double> error, VectorView<double> y) {
+    return std::abs(error[0]) / (1.0 + std::abs(y[0]));
+  };
+
+  EmbeddedRungeKutta rk(rhs, a_heunEuler, b_heunEuler, b_hat_heunEuler,
+                        c_heunEuler);
+  rk.setErrorNorm(scaledNorm);
+  Vector<> y_rk{1.0};
+  const double rkError = rk.doStepWithError(0.1, y_rk);
+  CHECK_THAT(rkError, WithinAbs(0.005 / (1.0 + 1.105), 1e-14));
+
+  GeneralEmbeddedTimeStepper<ExplicitEuler, CrankNicolson> pair(
+      rhs, std::tuple{}, std::tuple{});
+  pair.setErrorNorm(scaledNorm);
+  Vector<> y_pair{1.0};
+  const double pairError = pair.doStepWithError(0.1, y_pair);
+  CHECK_THAT(pairError,
+             WithinAbs((1.1052631578947367 - 1.1) / (1.0 + 1.1052631578947367),
+                       1e-14));
+}

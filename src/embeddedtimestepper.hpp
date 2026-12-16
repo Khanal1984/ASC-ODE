@@ -2,6 +2,8 @@
 
 #include <algorithm>
 #include <cmath>
+#include <functional>
+#include <utility>
 
 #include "implicitRK.hpp"
 #include "matrix.hpp"
@@ -13,9 +15,15 @@ namespace ASC_ode {
 
 class EmbeddedTimeStepper : public TimeStepper {
 public:
+  using ErrorNorm =
+      std::function<double(VectorView<double>, VectorView<double>)>;
+
   EmbeddedTimeStepper(std::shared_ptr<NonlinearFunction> rhs)
       : TimeStepper(rhs) {}
   using TimeStepper::TimeStepper;
+  void setErrorNorm(ErrorNorm errorNorm) {
+    m_errorNorm = std::move(errorNorm);
+  }
   // advances y by tau, returns the estimated local error
   virtual double doStepWithError(double tau, VectorView<double> y) = 0;
   // order p of the method used for the error estimate
@@ -24,6 +32,23 @@ public:
   void doStep(double tau, VectorView<double> y) override {
     doStepWithError(tau, y);
   }
+
+protected:
+  double computeErrorNorm(VectorView<double> error,
+                          VectorView<double> y) const {
+    if (m_errorNorm) {
+      return m_errorNorm(error, y);
+    }
+
+    double squareSum = 0.0;
+    for (size_t i = 0; i < error.size(); ++i) {
+      squareSum += error[i] * error[i];
+    }
+    return std::sqrt(squareSum);
+  }
+
+private:
+  ErrorNorm m_errorNorm;
 };
 
 template <class T>
@@ -52,7 +77,11 @@ public:
     Vector<> y_1 = y_2;
     m_method1.doStep(tau, y_1);
     m_method2.doStep(tau, y_2);
-    return differenceNorm(y_1, y_2);
+    Vector<> error(y_2.size());
+    for (size_t i = 0; i < error.size(); ++i) {
+      error[i] = y_2[i] - y_1[i];
+    }
+    return computeErrorNorm(error, y_2);
   }
 
   int order() const override { return m_order; }
@@ -117,15 +146,6 @@ private:
     return std::sqrt(diffY1 * diffY1 + diffY2 * diffY2);
   }
 
-  static double differenceNorm(VectorView<double> v1, VectorView<double> v2) {
-    double squareSum = 0;
-    for (size_t i = 0; i < v1.size(); i++) {
-      double currentDifference = v1[i] - v2[i];
-      squareSum += currentDifference * currentDifference;
-    }
-    return std::sqrt(squareSum);
-  }
-
   Method1 m_method1;
   Method2 m_method2;
   unsigned m_order;
@@ -150,14 +170,15 @@ public:
         y_j += tau * m_a(j, i) * k.range(i * m_n, (i + 1) * m_n);
       }
       m_rhs->evaluate(y_j, k.range(j * m_n, (j + 1) * m_n));
-      errorVector += (m_b[j] - m_b_hat[j]) * k.range(j * m_n, (j + 1) * m_n);
+      errorVector += tau * (m_b[j] - m_b_hat[j]) *
+                     k.range(j * m_n, (j + 1) * m_n);
     }
 
     for (int i = 0; i < m_stages; i++) {
       y += tau * m_b(i) * k.range(i * m_n, (i + 1) * m_n);
     }
 
-    return tau * norm(errorVector);
+    return computeErrorNorm(errorVector, y);
   }
 
   int order() const override { return m_order; }
