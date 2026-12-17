@@ -240,7 +240,11 @@ public:
   
   virtual void evaluateDeriv (VectorView<double> x, MatrixView<double> df) const override
   {
-    // numerical differentiation, the exact derivative is an exercise
+    evaluateDerivExact(x, df);
+  }
+
+  void evaluateDerivNumerically (VectorView<double> x, MatrixView<double> df) const
+  {
     double eps = 1e-8;
     Vector<> xl(dimX()), xr(dimX()), fl(dimF()), fr(dimF());
     for (size_t i = 0; i < dimX(); i++)
@@ -255,7 +259,7 @@ public:
       }
   }
 
-  virtual void evaluateDerivExact(VectorView<double> x, MatrixView<double> df) const 
+  void evaluateDerivExact(VectorView<double> x, MatrixView<double> df) const
   {
     df = 0.0;
     size_t n = D*mss.masses().size();
