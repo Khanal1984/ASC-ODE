@@ -34,6 +34,10 @@ target_link_libraries (demo_oregonator PUBLIC nanoblas)
 add_executable(demo_pendulum demos/pendulum.cpp)
 target_link_libraries(demo_pendulum PUBLIC nanoblas)
 
+add_executable(demo_stoermerverlet demos/stoermerverlet_massspring.cpp)
+target_link_libraries(demo_stoermerverlet PUBLIC nanoblas)
+
+
 enable_testing()
 add_subdirectory (tests)
 
