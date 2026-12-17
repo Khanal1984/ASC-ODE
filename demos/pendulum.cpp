@@ -1,4 +1,5 @@
 #include "../mechsystem/mass_spring.hpp"
+#include "../mechsystem/stoermerverlet.hpp"
 #include "autodiff.hpp"
 #include "embeddedtimestepper.hpp"
 #include "mass_spring.hpp"
@@ -79,21 +80,32 @@ void printEnergy(const std::string &methodName) {
   const double tau = 1e-3;
   const double tol = 1e-5;
   auto rhs = std::make_shared<PendulumAD>(1.);
-  auto stepper = MakeStepper(methodName, rhs);
 
   const double mass = 1;
-
-  Vector<> y_init{std::numbers::pi / 2, 0.};
-  Vector<> y = y_init;
-
   std::ofstream out_stream{"mechsystem/pendulum_" + methodName + ".txt"};
 
-  for (double t = 0; t < tEnd; t += tau) {
-    stepper->doStep(tau, y);
-    Vector<> position = rhs->getPosition(y[0]);
-    const double energy = rhs->computeEnergy(position, y, mass);
-    out_stream << t << ' ' << position[0] << ' ' << position[1] << ' ' << energy
-              << std::endl;
+  if (methodName == "stoermerverlet") {
+    Vector<>x{std::numbers::pi / 2};
+    Vector<>dx{0};
+    const auto print = [&rhs, &out_stream, mass] (double t, VectorView<double> x, VectorView<double> dx) {
+        Vector<> position = rhs->getPosition(x[0]);
+        Vector<> y{x[0], dx[0]};
+        const double energy = rhs->computeEnergy(position, y, mass);
+        out_stream << t << ' ' << position[0] << ' ' << position[1] << ' ' << energy << std::endl;
+    };
+    SolveODE_Verlet(tEnd, tEnd / tau, x, dx, rhs, print);
+  } else {
+    Vector<> y_init{std::numbers::pi / 2, 0.};
+    Vector<> y = y_init;
+    auto stepper = MakeStepper(methodName, rhs);
+
+    for (double t = 0; t < tEnd; t += tau) {
+      stepper->doStep(tau, y);
+      Vector<> position = rhs->getPosition(y[0]);
+      const double energy = rhs->computeEnergy(position, y, mass);
+      out_stream << t << ' ' << position[0] << ' ' << position[1] << ' '
+                 << energy << std::endl;
+    }
   }
 }
 
@@ -120,9 +132,9 @@ int main() {
   VectorView<double> dx, std::shared_ptr<NonlinearFunction> rhs,
   std::shared_ptr<NonlinearFunction> mass) */
 
-  std::vector<std::string> methodNames{"expliciteuler", "impliciteuler", "cranknicolson"};
-  for (const std::string& methodName: methodNames)
-  {
+  std::vector<std::string> methodNames{"stoermerverlet", "expliciteuler", "impliciteuler",
+                                       "cranknicolson"};
+  for (const std::string &methodName : methodNames) {
     printEnergy(methodName);
   }
 }
