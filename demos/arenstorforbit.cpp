@@ -80,7 +80,7 @@ int main() {
 
   constexpr double endTime = 17.0652166;
   constexpr double initialTau = 0.001;
-  constexpr double tolerance = 1e-7;
+  constexpr double tolerance = 1.5e-5;
   constexpr double targetAccuracyKm = 1.0;
 
   const std::string out_filename{
