@@ -3,8 +3,11 @@
 
 #include <algorithm>
 #include <cmath>
+#include <fstream>
 #include <iostream>
 #include <numbers>
+#include <stdexcept>
+#include <string>
 
 namespace {
 constexpr size_t numberOfMasses = 5;
@@ -14,18 +17,33 @@ constexpr double springStiffness = 100.0;
 
 double runVerlet(double tau, double tEnd,
                  std::shared_ptr<MSS_Function<1>> rhs, Vector<> x,
-                 Vector<> dx, Vector<> equilibrium) {
+                 Vector<> dx, Vector<> equilibrium,
+                 const std::string &filename) {
   double maximumDeviation = 0.0;
   const int steps = static_cast<int>(std::ceil(tEnd / tau));
+  std::ofstream outStream(filename);
+  if (!outStream) {
+    throw std::runtime_error("could not open " + filename);
+  }
+
+  outStream << 0.0;
+  for (size_t i = 0; i < x.size(); ++i) {
+    outStream << ' ' << x(i);
+  }
+  outStream << '\n';
+
   SolveODE_Verlet(
       tEnd, steps, x, dx, rhs,
-      [&maximumDeviation, &equilibrium](double, VectorView<double> currentX,
-                                        VectorView<double>) {
+      [&maximumDeviation, &equilibrium, &outStream](
+          double t, VectorView<double> currentX, VectorView<double>) {
+        outStream << t;
         for (size_t i = 0; i < currentX.size(); ++i) {
           maximumDeviation =
               std::max(maximumDeviation,
                        std::abs(currentX(i) - equilibrium(i)));
+          outStream << ' ' << currentX(i);
         }
+        outStream << '\n';
       });
   return maximumDeviation;
 }
@@ -83,9 +101,11 @@ int main() {
   const double tEnd = 20.0;
 
   const double stableDeviation =
-      runVerlet(stableTau, tEnd, rhs, x, dx, equilibrium);
+      runVerlet(stableTau, tEnd, rhs, x, dx, equilibrium,
+                "mechsystem/stoermerverlet_stable.txt");
   const double unstableDeviation =
-      runVerlet(unstableTau, tEnd, rhs, x, dx, equilibrium);
+      runVerlet(unstableTau, tEnd, rhs, x, dx, equilibrium,
+                "mechsystem/stoermerverlet_unstable.txt");
 
   std::cout << "Linearized maximum angular frequency: "
             << largestAngularFrequency << '\n';
