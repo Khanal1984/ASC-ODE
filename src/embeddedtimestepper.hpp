@@ -14,6 +14,32 @@
 
 namespace ASC_ode {
 
+namespace embedded_timestepper_detail {
+class MassSpring : public NonlinearFunction {
+private:
+  double mass;
+  double stiffness;
+
+public:
+  MassSpring(double m, double k) : mass(m), stiffness(k) {}
+
+  size_t dimX() const override { return 2; }
+  size_t dimF() const override { return 2; }
+
+  void evaluate(VectorView<double> x, VectorView<double> f) const override {
+    f(0) = x(1);
+    f(1) = -stiffness / mass * x(0);
+  }
+
+  void evaluateDeriv(VectorView<double> x,
+                     MatrixView<double> df) const override {
+    df = 0.0;
+    df(0, 1) = 1;
+    df(1, 0) = -stiffness / mass;
+  }
+};
+} // namespace embedded_timestepper_detail
+
 class EmbeddedTimeStepper : public TimeStepper {
 public:
   using ErrorNorm =
@@ -99,33 +125,10 @@ private:
     return std::make_from_tuple<Method>(all_args);
   }
 
-  class MassSpring : public NonlinearFunction {
-  private:
-    double mass;
-    double stiffness;
-
-  public:
-    MassSpring(double m, double k) : mass(m), stiffness(k) {}
-
-    size_t dimX() const override { return 2; }
-    size_t dimF() const override { return 2; }
-
-    void evaluate(VectorView<double> x, VectorView<double> f) const override {
-      f(0) = x(1);
-      f(1) = -stiffness / mass * x(0);
-    }
-
-    void evaluateDeriv(VectorView<double> x,
-                       MatrixView<double> df) const override {
-      df = 0.0;
-      df(0, 1) = 1;
-      df(1, 0) = -stiffness / mass;
-    }
-  };
-
   template <typename Method, typename MethodArgs>
   static unsigned computeOrder(const MethodArgs &args) {
-    auto rhs_temp = std::make_shared<MassSpring>(1.0, 1.0);
+    auto rhs_temp =
+        std::make_shared<embedded_timestepper_detail::MassSpring>(1.0, 1.0);
     Method testMethod = createMethod<Method>(rhs_temp, args);
     const int N = 1 << 7;
     const double errorRatio =
@@ -185,30 +188,6 @@ public:
   int order() const override { return m_order; }
 
 private:
-  class MassSpring : public NonlinearFunction {
-  private:
-    double mass;
-    double stiffness;
-
-  public:
-    MassSpring(double m, double k) : mass(m), stiffness(k) {}
-
-    size_t dimX() const override { return 2; }
-    size_t dimF() const override { return 2; }
-
-    void evaluate(VectorView<double> x, VectorView<double> f) const override {
-      f(0) = x(1);
-      f(1) = -stiffness / mass * x(0);
-    }
-
-    void evaluateDeriv(VectorView<double> x,
-                       MatrixView<double> df) const override {
-      df = 0.0;
-      df(0, 1) = 1;
-      df(1, 0) = -stiffness / mass;
-    }
-  };
-
   static double norm(const Vector<> v) {
     double squareSum = 0;
     for (size_t i = 0; i < v.size(); i++) {
@@ -232,7 +211,8 @@ private:
   }
 
   static unsigned computeOrder(Matrix<> a, Vector<> b, Vector<> c) {
-    auto rhs_temp = std::make_shared<MassSpring>(1.0, 1.0);
+    auto rhs_temp =
+        std::make_shared<embedded_timestepper_detail::MassSpring>(1.0, 1.0);
     ExplicitRungeKutta testMethod(rhs_temp, a, b, c);
     const int N = 1 << 7;
     const double errorRatio =
