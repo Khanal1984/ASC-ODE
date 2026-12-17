@@ -254,7 +254,7 @@ The double pendulum is extended by two more masses with springs attached. At the
 
 The second experiment constructs a crane with a spring connected to a moveable mass. The mass is spinning a lot. The higher the first number in Spring, the faster the ball is spinning. 
 
-In the third example cell tries to replace the springs with distance constraints. Unfortunately, removing all distance constraints results in an error, since at least one spring must be defined to be able to run the code. only one distance constraint was placed due to that reason.
+In the third example cell tries to replace the springs with distance constraints. Unfortunately, removing all distance constraints results in an error, since at least one spring must be defined to be able to run the code. Two distance constraints were implemented and one spring was placed placed.
 
 The fourth example implements a vibrating motion.
 
@@ -280,7 +280,7 @@ The time step is $\tau=10^{-3}$.
 The energy is
 
 $$
-E=\frac12 m(l\dot{\alpha})^2+mg(l-y),
+E=\frac12 m(l\dot{\alpha})^2+mg(l+y),
 $$
 
 where $y=-l\cos\alpha$ is the vertical coordinate and the zero of potential
@@ -308,8 +308,7 @@ the pendulum circle:
 
 ![Pendulum trajectories](pendulum_trajectories.png)
 
-The position plots look similar for the four methods. The energy plot is the
-more useful diagnostic for the numerical drift.
+One can observe that for the `ExplicitEuler` method, the pendulum swings the whole circle, which can only happen if the system gains energy. This is consistent with the energy plot.
 
 ### 2. Störmer-Verlet for a mass-spring chain
 
