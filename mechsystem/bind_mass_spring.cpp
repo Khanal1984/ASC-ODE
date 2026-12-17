@@ -117,13 +117,15 @@ PYBIND11_MODULE(mass_spring, m) {
       })
 
       .def("simulate", [](MassSpringSystem<3> & mss, double tend, size_t steps) {
-        Vector<> x(3*mss.masses().size());
-        Vector<> dx(3*mss.masses().size());
-        Vector<> ddx(3*mss.masses().size());
+        size_t n = 3*mss.masses().size();
+        size_t dim = n + mss.constraints().size();
+        Vector<> x(dim);
+        Vector<> dx(dim);
+        Vector<> ddx(dim);
         mss.getState (x, dx, ddx);
 
         auto mss_func = std::make_shared<MSS_Function<3>> (mss);
-        auto mass = std::make_shared<IdentityFunction> (x.size());
+        auto mass = std::make_shared<Projector> (dim, 0, n);
 
         SolveODE_Alpha(tend, steps, 0.8, x, dx, ddx, mss_func, mass);
 
