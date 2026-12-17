@@ -67,7 +67,12 @@ The trajectory computed with the adaptive method is shown here:
 
 ![Arenstorf orbit](../automatic_stepsize_control/arenstorf_orbit.png)
 
+The earth is located at $(0, 0)$ and the moon is located at $(0, 1)$, which is also the start point and desired end point of the orbit. One can see that at points were the curvature is high, data points are very close to each other, which implies a small step size, whereas at points where the curvature is low, the step size is larger.
+
+In the following plot, the step size $\tau$ is plotted over time.
 ![Arenstorf adaptive step size](../automatic_stepsize_control/arenstorf_stepsize.png)
+
+It matches the above interpretation of the orbit plot when taking into account that the starting and ent point is $(0,1)$, where the step size is very small, because the curvature of the curve is so high. The step size becomes larger when the curve is almost straight and becomes smaller when it changes direction quite fast.
 
 ## Oregonator
 
