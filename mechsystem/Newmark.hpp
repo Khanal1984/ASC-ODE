@@ -18,7 +18,8 @@ namespace ASC_ode
                                VectorView<double> x, VectorView<double> dx,
                                std::shared_ptr<NonlinearFunction> rhs,
                                std::shared_ptr<NonlinearFunction> mass,
-                               std::function<void(double,VectorView<double>)> callback = nullptr)
+                               std::function<void(double,VectorView<double>)> callback = nullptr,
+                               double newton_tol = 1e-10)
   {
     double dt = tend/steps;
     double gamma = 0.5;
@@ -42,7 +43,7 @@ namespace ASC_ode
     double t = 0;
     for (int i = 0; i < steps; i++)
       {
-        NewtonSolver (equ, a);
+        NewtonSolver (equ, a, newton_tol);
         xnew -> evaluate (a, x);
         vnew -> evaluate (a, v);
 
