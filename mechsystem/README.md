@@ -248,4 +248,16 @@ The resulting Jacobian is used by Newton's method to solve the nonlinear system 
 
 To verify the exact derivative calculation, it can be compared with a numerical approximation. Iterating through the system works and the errors stays small. The maximum error between the numerical and analytical Jacobian is 3.37657e-11. 
 
+### 9. Experimenting with the pendulum
+
+The double pendulum is extended by two more masses with springs attached. At the moment, masses can pass through each other. For visualization, run the file 'mass_spring.ipynb' with the first cell.
+
+The second experiment constructs a crane with a spring connected to a moveable mass. The mass is spinning a lot. The higher the first number in Spring, the faster the ball is spinning. 
+
+In the third example cell tries to replace the springs with distance constraints. Unfortunately, removing all distance constraints results in an error, since at least one spring must be defined to be able to run the code. only one distance constraint was placed due to that reason.
+
+The fourth example implements a vibrating motion.
+
+For the fifth example, a spinning top should be implemented. Unfortunately, this does not work correctly, since the springs are empty again and the implementation does not work without springs.
+
 
