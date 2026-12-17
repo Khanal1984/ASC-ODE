@@ -12,8 +12,8 @@ using namespace ASC_ode;
 namespace {
 constexpr double gravity = 9.81;
 constexpr double length = 1.0;
-constexpr double tEnd = 2.0;
-constexpr int steps = 2'000;
+constexpr double tEnd = 0.5;
+constexpr int steps = 500;
 
 double constraintResidual(VectorView<double> x) {
   return x(0) * x(0) + x(1) * x(1) - length * length;
@@ -58,8 +58,7 @@ void simulatePendulum(double rhoInf, const std::string &filename) {
       [&out](double t, VectorView<double> currentX) {
         out << t << ' ' << constraintResidual(currentX) << ' '
             << currentX(2) << '\n';
-      },
-      1e-8, 50);
+      });
 }
 } // namespace
 
