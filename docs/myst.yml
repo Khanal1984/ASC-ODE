@@ -14,6 +14,7 @@ project:
     - file: autodiff.md
     - file: rungekutta.md
     - file: automatic_stepsize_control.md
+    - file: mechsystem.md
     # add more pages of your user manual here, e.g.
     # - file: timesteppers.md
 
