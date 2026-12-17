@@ -49,12 +49,13 @@ public:
   }
 
   Vector<> getPosition(double alpha) {
-    return {m_length * sin(alpha), m_length * cos(alpha)};
+    return {m_length * sin(alpha), -m_length * cos(alpha)};
   }
   double computeEnergy(Vector<> position, Vector<> y, double mass) {
     const double velocity = y[1] * m_length;
-
-    return .5 * mass * velocity * velocity + position[0] * m_gravity * mass;
+    const double e_kin = .5 * mass * velocity * velocity;
+    const double e_pot = mass * m_gravity * (position[1] + m_length);
+    return e_kin + e_pot;
   }
 };
 
