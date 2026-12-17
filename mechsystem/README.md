@@ -1,4 +1,4 @@
-## Distance Constraints and Jacobian Derivation
+## Mass-spring system
 
 This section extends the mass-spring model described in [Introduction to Scientific Computing – Mechanical Systems](https://jschoeberl.github.io/IntroSC/ODEs/mechanical.html), in particular sections 21.5 and 21.6, by introducing distance constraints using Lagrange multipliers.
 
@@ -259,5 +259,134 @@ In the third example cell tries to replace the springs with distance constraints
 The fourth example implements a vibrating motion.
 
 For the fifth example, a spinning top should be implemented. Unfortunately, this does not work correctly, since the springs are empty again and the implementation does not work without springs.
+
+## Energy and constraints
+
+This section reports the results of the three parts of Exercise 21.8.2.
+
+### 1. Pendulum energy over long times
+
+The pendulum was simulated with the equation
+
+$$
+\ddot{\alpha}=-\frac{g}{l}\sin\alpha,
+\qquad g=9.81,\quad l=1,
+$$
+
+starting at $\alpha=\pi/2$ with zero angular velocity. The simulation covers
+about $2000$ time units, corresponding to about $1000$ pendulum periods.
+The time step is $\tau=10^{-3}$.
+
+The energy is
+
+$$
+E=\frac12 m(l\dot{\alpha})^2+mg(l-y),
+$$
+
+where $y=-l\cos\alpha$ is the vertical coordinate and the zero of potential
+energy is at the bottom of the pendulum.
+
+The implementation is in `demos/pendulum.cpp`. It uses the first-order
+`PendulumAD` system for explicit Euler, implicit Euler, and Crank-Nicolson,
+and an acceleration-only `Pendulum` function for Störmer-Verlet.
+
+![Pendulum energy](pendulum_energy.png)
+
+The numerical behavior is:
+
+- Explicit Euler gains energy continuously. Its energy reaches about
+  $106.98$ at the end, compared with $9.81$ initially.
+- Implicit Euler loses energy continuously. Its energy falls to about
+  $4.1\times10^{-8}$ at the end.
+- Crank-Nicolson preserves the energy to a very small bounded error. The
+  observed energy range is $9.80999$ to $9.81$.
+- Störmer-Verlet also preserves the energy to a small bounded error. The
+  observed energy range is $9.80998$ to $9.81$.
+
+The trajectory plot is also useful for checking that the methods remain on
+the pendulum circle:
+
+![Pendulum trajectories](pendulum_trajectories.png)
+
+The position plots look similar for the four methods. The energy plot is the
+more useful diagnostic for the numerical drift.
+
+### 2. Störmer-Verlet for a mass-spring chain
+
+`demos/stoermerverlet_massspring.cpp` implements the unconstrained
+Störmer-Verlet example. It creates a one-dimensional chain of five equal
+masses with fixed endpoints and equal springs. The initial displacement
+excites the highest-frequency linear mode.
+
+For a chain with $N$ masses, equal mass $m$, and equal spring stiffness $k$,
+the eigenvalues of the linearized acceleration matrix are
+
+$$
+\lambda_j=-\frac{4k}{m}\sin^2\left(
+\frac{j\pi}{2(N+1)}\right),
+\qquad j=1,\ldots,N.
+$$
+
+The largest angular frequency is therefore
+
+$$
+\omega_{\max}=2\sqrt{\frac{k}{m}}\sin\left(
+\frac{N\pi}{2(N+1)}\right).
+$$
+
+For Störmer-Verlet, the explicit stability limit is
+
+$$
+\tau_{\max}=\frac{2}{\omega_{\max}}.
+$$
+
+With $N=5$, $k=100$, and $m=1$, the computed values are:
+
+$$
+\omega_{\max}=19.3185,
+\qquad
+\tau_{\max}=0.103528.
+$$
+
+The example compares:
+
+- A stable time step $\tau=0.99\,\tau_{\max}=0.102492$.
+- An unstable time step $\tau=1.01\,\tau_{\max}=0.104563$.
+
+![Störmer-Verlet stability](stoermerverlet_stability.png)
+
+The stable run remains bounded, with a maximum deviation from equilibrium of
+about $0.010$. The unstable run grows to a maximum deviation of about
+$20.714$, confirming that the analytical stability bound is accurate.
+
+### 3. Constrained pendulum DAE
+
+`demos/dae.cpp` represents the pendulum by Cartesian coordinates and a
+distance constraint:
+
+$$
+c(x)=x_1^2+x_2^2-l^2=0.
+$$
+
+The state consists of the two mass coordinates and one Lagrange multiplier.
+`MSS_Function<2>` supplies the constraint force and constraint residual, and
+a `Projector` leaves the multiplier row of the mass matrix equal to zero.
+The generalized-\(\alpha\) method is run twice, with
+$\rho_\infty=1$ and $\rho_\infty=0.8$.
+
+The initial position is $(1,0)$ and the initial velocity is tangential,
+$(0,1)$. The initial multiplier is $-0.5$, which gives the required inward
+constraint force at the initial position.
+
+![Pendulum DAE](pendulum_dae.png)
+
+The constraint residual is near machine precision for both simulations:
+
+- $\rho_\infty=1$: $|c(x)|\le 5.11\times10^{-15}$.
+- $\rho_\infty=0.8$: $|c(x)|\le 1.33\times10^{-15}$.
+
+The plot also shows the expected damping behavior. The multiplier for
+$\rho_\infty=1$ oscillates with a larger amplitude, while
+$\rho_\infty=0.8$ suppresses the high-frequency multiplier oscillations.
 
 
