@@ -60,6 +60,40 @@ public:
   }
 };
 
+class Pendulum : public NonlinearFunction {
+
+public:
+  Pendulum(double length) : m_length(length) {}
+
+  size_t dimF() const override { return 1; }
+
+  size_t dimX() const override { return 1; }
+
+  void evaluate(VectorView<double> x, VectorView<double> f) const override {
+    f(0) = -g / m_length * sin(x[0]);
+  }
+
+  void evaluateDeriv(VectorView<double> x,
+                     MatrixView<double> df) const override {
+    df(0, 0) = -g / m_length * cos(x[0]);
+  }
+
+  Vector<> getPosition(double alpha) {
+    return {m_length * sin(alpha), -m_length * cos(alpha)};
+  }
+
+  double computeEnergy(Vector<> position, double angular_velocity, double mass) {
+    const double velocity = angular_velocity * m_length;
+    const double e_kin = .5 * mass * velocity * velocity;
+    const double e_pot = mass * g * (position[1] + m_length);
+    return e_kin + e_pot;
+  }
+
+private:
+  double m_length;
+  static constexpr double g = 9.81;
+};
+
 inline std::unique_ptr<TimeStepper>
 MakeStepper(const std::string &name, std::shared_ptr<NonlinearFunction> rhs) {
   if (name == "expliciteuler")
@@ -79,22 +113,25 @@ void printEnergy(const std::string &methodName) {
   const double tEnd = 2'000 * std::numbers::pi * sqrt(1. / 9.81);
   const double tau = 1e-3;
   const double tol = 1e-5;
-  auto rhs = std::make_shared<PendulumAD>(1.);
-
+  const double length = 1.;
   const double mass = 1;
   std::ofstream out_stream{"mechsystem/pendulum_" + methodName + ".txt"};
 
   if (methodName == "stoermerverlet") {
-    Vector<>x{std::numbers::pi / 2};
-    Vector<>dx{0};
-    const auto print = [&rhs, &out_stream, mass] (double t, VectorView<double> x, VectorView<double> dx) {
-        Vector<> position = rhs->getPosition(x[0]);
-        Vector<> y{x[0], dx[0]};
-        const double energy = rhs->computeEnergy(position, y, mass);
-        out_stream << t << ' ' << position[0] << ' ' << position[1] << ' ' << energy << std::endl;
+    auto rhs = std::make_shared<Pendulum>(length);
+    Vector<> x{std::numbers::pi / 2};
+    Vector<> dx{0};
+    const auto print = [&rhs, &out_stream, mass](double t, VectorView<double> x,
+                                                 VectorView<double> dx) {
+      Vector<> position = rhs->getPosition(x[0]);
+      Vector<> y{x[0], dx[0]};
+      const double energy = rhs->computeEnergy(position, dx[0], mass);
+      out_stream << t << ' ' << position[0] << ' ' << position[1] << ' '
+                 << energy << std::endl;
     };
     SolveODE_Verlet(tEnd, tEnd / tau, x, dx, rhs, print);
   } else {
+    auto rhs = std::make_shared<PendulumAD>(length);
     Vector<> y_init{std::numbers::pi / 2, 0.};
     Vector<> y = y_init;
     auto stepper = MakeStepper(methodName, rhs);
@@ -132,8 +169,8 @@ int main() {
   VectorView<double> dx, std::shared_ptr<NonlinearFunction> rhs,
   std::shared_ptr<NonlinearFunction> mass) */
 
-  std::vector<std::string> methodNames{"stoermerverlet", "expliciteuler", "impliciteuler",
-                                       "cranknicolson"};
+  std::vector<std::string> methodNames{"stoermerverlet", "expliciteuler",
+                                       "impliciteuler", "cranknicolson"};
   for (const std::string &methodName : methodNames) {
     printEnergy(methodName);
   }
