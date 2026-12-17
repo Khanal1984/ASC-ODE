@@ -1,5 +1,9 @@
 # Automatic step-size control
 
+This chapter is about the results of chapter 20 in the lecture notes.
+
+The numeric results are stored in text files in the `automatic_stepsize_control` directory and plots are generated in `automatic_stepsize_control/evaluation`.
+
 ## Adaptive solver and embedded methods
 
 In `src/embeddedtimestepper.hpp`, an interface `EmbeddedTimeStepper` was defined.
@@ -70,37 +74,23 @@ The trajectory computed with the adaptive method is shown here:
 The earth is located at $(0, 0)$ and the moon is located at $(0, 1)$, which is also the start point and desired end point of the orbit. One can see that at points were the curvature is high, data points are very close to each other, which implies a small step size, whereas at points where the curvature is low, the step size is larger.
 
 In the following plot, the step size $\tau$ is plotted over time.
+
 ![Arenstorf adaptive step size](../automatic_stepsize_control/arenstorf_stepsize.png)
 
 It matches the above interpretation of the orbit plot when taking into account that the starting and ent point is $(0,1)$, where the step size is very small, because the curvature of the curve is so high. The step size becomes larger when the curve is almost straight and becomes smaller when it changes direction quite fast.
 
 ## Oregonator
 
-`demos/oregonator.cpp` implements the five Oregonator equations and their
-analytic Jacobian. It solves on `[0, 300]` with an RMS scaled error norm
+In `demos/oregonator.cpp`, the Oregonator ODE system is implemented and solved. The right-hand-side `NonLinearFunction` was just the ODE system like it was described in the assignment description. Also the initial values were set as given in the assignment description.
 
-$$
-\begin{aligned}
-c_1' &= -k_1c_1c_2-k_3c_1c_3+k_4c_3^2,\\
-c_2' &= -k_1c_1c_2-k_2c_2c_3+k_5c_5,\\
-c_3' &= k_1c_1c_2-k_2c_2c_3+k_3c_1c_3-2k_4c_3^2,\\
-c_4' &= k_1c_1c_2+2k_2c_2c_3+k_4c_3^2,\\
-c_5' &= k_3c_1c_3-k_5c_5.
-\end{aligned}
-$$
-
-The rate constants are `(k1, k2, k3, k4, k5) =
-(1.34, 1.6e9, 8e3, 4e7, 1)`, and the initial state is
-`(0.05, 1e-4, 1e-10, 0.1, 1e-4)`.
-
-The error norm is
+The scaled error norm was used:
 
 $$
 \left(\frac{1}{5}\sum_{k=1}^{5}
 \left(\frac{e_k}{\mathrm{atol}+\mathrm{rtol}|y_k|}\right)^2\right)^{1/2},
 $$
 
-using `atol = 1e-12`, `rtol = 1e-6`, and controller tolerance 1. The output is
+using `atol = 1e-12`, `rtol = 1e-6`, and a tolerance of $1$. The output is
 sampled every 0.1 time units for plotting; step counts include every accepted
 and rejected adaptive step.
 
@@ -111,8 +101,7 @@ and rejected adaptive step.
 
 The large difference is consistent with the stiffness of the Oregonator: the
 explicit method must take very small steps for stability as well as accuracy.
-Both methods' sampled concentrations are in
-`oregonator_bogacki_shampine.txt` and `oregonator_implicit.txt`.
-Run `./build/demo_oregonator` from the repository root to regenerate them.
+
+The solutions look very similar and match the expected result.
 
 ![Oregonator concentrations on a logarithmic scale](../automatic_stepsize_control/oregonator_concentrations.png)
