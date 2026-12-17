@@ -290,7 +290,7 @@ The implementation is in `demos/pendulum.cpp`. It uses the first-order
 `PendulumAD` system for explicit Euler, implicit Euler, and Crank-Nicolson,
 and an acceleration-only `Pendulum` function for Störmer-Verlet.
 
-![Pendulum energy](pendulum_energy.png)
+![Pendulum energy](../mechsystem/pendulum_energy.png)
 
 The numerical behavior is:
 
@@ -306,7 +306,7 @@ The numerical behavior is:
 The trajectory plot is also useful for checking that the methods remain on
 the pendulum circle:
 
-![Pendulum trajectories](pendulum_trajectories.png)
+![Pendulum trajectories](../mechsystem/pendulum_trajectories.png)
 
 One can observe that for the `ExplicitEuler` method, the pendulum swings the whole circle, which can only happen if the system gains energy. This is consistent with the energy plot.
 
@@ -352,7 +352,7 @@ The example compares:
 - A stable time step $\tau=0.99\,\tau_{\max}=0.102492$.
 - An unstable time step $\tau=1.01\,\tau_{\max}=0.104563$.
 
-![Störmer-Verlet stability](stoermerverlet_stability.png)
+![Störmer-Verlet stability](../mechsystem/stoermerverlet_stability.png)
 
 The stable run remains bounded, with a maximum deviation from equilibrium of
 about $0.010$. The unstable run grows to a maximum deviation of about
@@ -377,7 +377,7 @@ The initial position is $(1,0)$ and the initial velocity is tangential,
 $(0,1)$. The initial multiplier is $-0.5$, which gives the required inward
 constraint force at the initial position.
 
-![Pendulum DAE](pendulum_dae.png)
+![Pendulum DAE](../mechsystem/pendulum_dae.png)
 
 The constraint residual is near machine precision for both simulations:
 
