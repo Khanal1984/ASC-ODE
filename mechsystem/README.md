@@ -2,6 +2,10 @@
 
 This section extends the mass-spring model described in [Introduction to Scientific Computing – Mechanical Systems](https://jschoeberl.github.io/IntroSC/ODEs/mechanical.html), in particular sections 21.5 and 21.6, by introducing distance constraints using Lagrange multipliers.
 
+### 0. Run and build existing mass spring system
+Without constraints, all methods run through.
+
+
 ### 1. Distance constraints and force equation
 Considered is a system of point masses $m_i$ with time-dependent positions $x_i(t)$. Between two masses, there can be a connector. A connector can refer either to a fixed point or to a movable mass.
 
@@ -242,4 +246,6 @@ The resulting Jacobian is used by Newton's method to solve the nonlinear system 
 
 ### 8. Verification of the analytical Jacobian
 
-To verify the exact derivative calculation, it can be compared with a numerical approximation. Iterating through the system works and the errors stay small, but after some time the Newton iterator does not converge, which leads to a failure. 
+To verify the exact derivative calculation, it can be compared with a numerical approximation. Iterating through the system works and the errors stays small. The maximum error between the numerical and analytical Jacobian is 3.37657e-11. 
+
+
