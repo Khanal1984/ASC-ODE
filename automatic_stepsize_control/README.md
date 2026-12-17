@@ -111,12 +111,12 @@ and rejected adaptive step.
 
 | Method | Accepted steps | Rejected steps |
 |---|---:|---:|
-| Bogacki-Shampine 3(2) | 12,640,442 | 241 |
+| Bogacki-Shampine | 12,640,442 | 241 |
 | Implicit Euler / two-stage Radau IIA | 63,479 | 0 |
 
 The large difference is consistent with the stiffness of the Oregonator: the
 explicit method must take very small steps for stability as well as accuracy.
 
-The solutions look very similar and match the expected result.
+The solutions look very similar.
 
 ![Oregonator concentrations on a logarithmic scale](../automatic_stepsize_control/oregonator_concentrations.png)
