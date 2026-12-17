@@ -31,6 +31,9 @@ target_link_libraries (demo_arenstorforbit PUBLIC nanoblas)
 add_executable(demo_oregonator demos/oregonator.cpp)
 target_link_libraries (demo_oregonator PUBLIC nanoblas)
 
+add_executable(demo_pendulum demos/pendulum.cpp)
+target_link_libraries(demo_pendulum PUBLIC nanoblas)
+
 enable_testing()
 add_subdirectory (tests)
 
