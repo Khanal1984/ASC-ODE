@@ -84,6 +84,8 @@ PYBIND11_MODULE(mass_spring, m) {
       .def("add", [](MassSpringSystem<2> & mss, Mass<2> m) { return mss.addMass(m); })
       ;
       
+    py::class_<DistanceConstraint>(m, "Constraint")
+    .def(py::init<double, std::array<Connector, 2>>());
         
     py::class_<MassSpringSystem<3>> (m, "MassSpringSystem3d")
       .def(py::init<>())
@@ -97,6 +99,7 @@ PYBIND11_MODULE(mass_spring, m) {
       .def("add", [](MassSpringSystem<3> & mss, Mass<3> m) { return mss.addMass(m); })
       .def("add", [](MassSpringSystem<3> & mss, Fix<3> f) { return mss.addFix(f); })
       .def("add", [](MassSpringSystem<3> & mss, Spring s) { return mss.addSpring(s); })
+      .def("add", [](MassSpringSystem<3>& mss, DistanceConstraint c) {return mss.addConstraint(c);})
       .def_property_readonly("masses", [](MassSpringSystem<3> & mss) -> auto& { return mss.masses(); })
       .def_property_readonly("fixes", [](MassSpringSystem<3> & mss) -> auto& { return mss.fixes(); })
       .def_property_readonly("springs", [](MassSpringSystem<3> & mss) -> auto& { return mss.springs(); })

@@ -53,7 +53,9 @@ public:
 };
 
 
-class DistanceConstraint { public: double length; std::array<Connector,2> connectors; };
+class DistanceConstraint { public: double length; std::array<Connector,2> connectors; 
+      DistanceConstraint(double length, std::array<Connector, 2> connectors)
+      : length(length), connectors(connectors) {}};
 
 template <int D>
 class MassSpringSystem
