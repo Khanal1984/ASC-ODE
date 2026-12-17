@@ -37,6 +37,8 @@ target_link_libraries(demo_pendulum PUBLIC nanoblas)
 add_executable(demo_stoermerverlet demos/stoermerverlet_massspring.cpp)
 target_link_libraries(demo_stoermerverlet PUBLIC nanoblas)
 
+add_executable(demo_dae demos/dae.cpp)
+target_link_libraries(demo_dae PUBLIC nanoblas)
 
 enable_testing()
 add_subdirectory (tests)
